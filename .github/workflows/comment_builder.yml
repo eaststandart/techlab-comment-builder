@@ -55,35 +55,7 @@ jobs:
             echo "Не удалось найти Linux x86_64 GPL-сборку FFmpeg 9.0 среди последних 30 релизов."
             exit 1
           fi
-          IFS=
-
-      - name: Cache FFmpeg 9.0
-        id: ffmpeg_cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/ffmpeg
-          key: ${{ runner.os }}-ffmpeg-9.0-${{ steps.ffmpeg_release.outputs.tag }}
-
-      - name: Install FFmpeg 9.0
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/ffmpeg"
-          if [ "${{ steps.ffmpeg_cache.outputs.cache-hit }}" != "true" ]; then
-            archive="$RUNNER_TEMP/ffmpeg.tar.xz"
-            curl --fail --location --retry 3 --retry-delay 2 "${{ steps.ffmpeg_release.outputs.url }}" --output "$archive"
-            tar -xJf "$archive" -C "$RUNNER_TEMP/ffmpeg" --strip-components=2 --no-anchored ffmpeg ffprobe
-            rm "$archive"
-          fi
-          test -x "$RUNNER_TEMP/ffmpeg/ffmpeg"
-          test -x "$RUNNER_TEMP/ffmpeg/ffprobe"
-          echo "$RUNNER_TEMP/ffmpeg" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/ffmpeg/ffmpeg" -version | head -n 1
-
-      - name: Run Comment Builder
-        env:
-          MY_FINE_TOKEN: ${{ secrets.MY_FINE_TOKEN }}
-        run: python _actions/comment_builder.py
-\t' read -r release_tag asset_url <<< "$release_info"
+          IFS=$'\t' read -r release_tag asset_url <<< "$release_info"
           echo "Найден релиз: $release_tag"
           echo "tag=$release_tag" >> "$GITHUB_OUTPUT"
           echo "url=$asset_url" >> "$GITHUB_OUTPUT"
