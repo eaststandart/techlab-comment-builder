@@ -45,10 +45,41 @@ jobs:
       - name: Install Python Dependencies
         run: pip install pyyaml requests pillow
 
-      - name: Setup Fast FFmpeg Cache
-        uses: AnimMouse/setup-ffmpeg@v1
+      - name: Resolve FFmpeg 9.0 Build
+        id: ffmpeg_release
+        shell: bash
+        run: |
+          release_json="$(curl --fail --silent --show-error --location https://api.github.com/repos/FFmpeg-Builds/FFmpeg-Builds/releases/latest)"
+          release_tag="$(jq -r '.tag_name' <<< "$release_json")"
+          asset_url="$(jq -r '.assets[] | select(.name | test("^ffmpeg-n9\\.0\\..*-linux64-gpl-9\\.0\\.tar\\.xz$")) | .browser_download_url' <<< "$release_json" | head -n 1)"
+          if [ -z "$release_tag" ] || [ -z "$asset_url" ] || [ "$asset_url" = "null" ]; then
+            echo "Не удалось найти Linux x86_64 GPL-сборку FFmpeg 9.0 в последнем релизе."
+            exit 1
+          fi
+          echo "tag=$release_tag" >> "$GITHUB_OUTPUT"
+          echo "url=$asset_url" >> "$GITHUB_OUTPUT"
+
+      - name: Cache FFmpeg 9.0
+        id: ffmpeg_cache
+        uses: actions/cache@v4
         with:
-          version: '9.0'
+          path: ${{ runner.temp }}/ffmpeg
+          key: ${{ runner.os }}-ffmpeg-9.0-${{ steps.ffmpeg_release.outputs.tag }}
+
+      - name: Install FFmpeg 9.0
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/ffmpeg"
+          if [ "${{ steps.ffmpeg_cache.outputs.cache-hit }}" != "true" ]; then
+            archive="$RUNNER_TEMP/ffmpeg.tar.xz"
+            curl --fail --location --retry 3 --retry-delay 2 "${{ steps.ffmpeg_release.outputs.url }}" --output "$archive"
+            tar -xJf "$archive" -C "$RUNNER_TEMP/ffmpeg" --strip-components=2 --no-anchored ffmpeg ffprobe
+            rm "$archive"
+          fi
+          test -x "$RUNNER_TEMP/ffmpeg/ffmpeg"
+          test -x "$RUNNER_TEMP/ffmpeg/ffprobe"
+          echo "$RUNNER_TEMP/ffmpeg" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/ffmpeg/ffmpeg" -version | head -n 1
 
       - name: Run Comment Builder
         env:
