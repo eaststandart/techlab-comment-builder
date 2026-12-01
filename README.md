@@ -1,4 +1,4 @@
-[![Конструктор работает](https://img.shields.io/badge/Журнал-работает-success.svg?style=flat-square)](https://eaststandart.github.io/journal-attendance/)
+[![Конструктор работает](https://img.shields.io/badge/Конструктор-работает-success.svg?style=flat-square)](https://eaststandart.github.io/journal-attendance/)
 [![Текущая версия](https://img.shields.io/github/v/release/eaststandart/techlab-journal-attendance.svg?label=Версия&style=flat-square&color=blue)](https://github.com/eaststandart/techlab-journal-attendance/releases/latest)
 [![Журнал изменений](https://img.shields.io/badge/История-Changelog-orange.svg?style=flat-square)](CHANGELOG.md)
 [![Дискуссии активны](https://img.shields.io/badge/Дискуссии-активны-red.svg?style=flat-square&logo=github)](https://github.com/eaststandart/eaststandart.github.io/discussions/38?sort=new)
