@@ -5,7 +5,7 @@
 [![Планы развития](https://img.shields.io/badge/Планы-Roadmap-yellow.svg?style=flat-square)](ROADMAP.md)
 [![Лицензия проекта](https://img.shields.io/github/license/eaststandart/techlab-comment-builder?label=Лицензия&style=flat-square&color=teal)](LICENSE)
 
-# Система автоматизации комментариев
+# 💬 Система автоматизации комментариев
 
 <p align="center"> 
     <i>An automated gateway (GitOps) for processing and publishing media comments to GitHub Discussions.</i>
@@ -84,7 +84,7 @@
 Полные юридические условия, правила копирования контента и статус происхождения наименования Клуба зафиксированы в документах:
 
 - Лицензия проекта [LICENSE](LICENSE) (CC BY 4.0) 👈
-- Правовая информация и условия использования [TRADEMARKS.md](TRADEMARKS.md) 👈
+- Правовая информация и условия использования [TRADEMARKS](TRADEMARKS.md) 👈
 
 Пожалуйста, ознакомьтесь с этими документами перед копированием материалов или использованием имени Клуба в своей деятельности.
 
