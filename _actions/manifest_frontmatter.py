@@ -83,10 +83,38 @@ def enrich_manifest_frontmatter(
         if key in meta or key not in config or config[key] is None:
             continue
 
+        value = config[key]
+
+        if key in ("tg_personal_id", "wa_personal_id"):
+            # Персональные ID в Front Matter всегда хранятся строками.
+            value = [str(item) for item in value]
+
+        elif key == "tg_public_notify":
+            # Преобразуем channel_id + chat_id в плоский список,
+            # который ожидает cb_tgbot_notify.py.
+            recipients = []
+            for recipient in value:
+                if not isinstance(recipient, dict):
+                    raise ValueError(
+                        "Каждый элемент tg_public_notify должен быть YAML-словарём."
+                    )
+
+                channel_id = str(recipient.get("channel_id", "")).strip()
+                chat_ids = recipient.get("chat_id", [])
+                if not isinstance(chat_ids, (list, tuple)):
+                    chat_ids = [chat_ids]
+
+                for chat_id in chat_ids:
+                    chat_id = str(chat_id).strip()
+                    if channel_id and chat_id:
+                        recipients.append(f"{channel_id}_{chat_id}")
+
+            value = recipients
+
         # Компактный JSON совместим с построчным разбором manifest-analyzer
         # и последующим ast.literal_eval в cb_data_parser.py.
         meta[key] = json.dumps(
-            config[key],
+            value,
             ensure_ascii=False,
             separators=(",", ":"),
         )
