@@ -78,7 +78,7 @@
           │
           ▼
 [manifest-analyzer.py] ──────────► [comment_renamer.py] ──────────► [manifest_frontmatter.py]
-Анализ и подготовка комплекта    Стандартизация имен файлов           Обработка frontmatter 
+Анализ и подготовка комплекта   Стандартизация имен файлов            Обработка frontmatter 
                                                                                 │
                                                                                 │
                                                                                 │
