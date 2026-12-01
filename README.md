@@ -1,5 +1,9 @@
-[![Репозиторий](https://img.shields.io/badge/GitHub-techlab--comment--builder-blue?style=flat-square&logo=github)](https://github.com/eaststandart/techlab-comment-builder)
-[![GitHub Actions](https://img.shields.io/github/actions/workflow/status/eaststandart/techlab-comment-builder/comment_builder.yml?label=Обработка&style=flat-square)](https://github.com/eaststandart/techlab-comment-builder/actions/workflows/comment_builder.yml)
+[![Конструктор работает](https://img.shields.io/badge/Журнал-работает-success.svg?style=flat-square)](https://eaststandart.github.io/journal-attendance/)
+[![Текущая версия](https://img.shields.io/github/v/release/eaststandart/techlab-journal-attendance.svg?label=Версия&style=flat-square&color=blue)](https://github.com/eaststandart/techlab-journal-attendance/releases/latest)
+[![Журнал изменений](https://img.shields.io/badge/История-Changelog-orange.svg?style=flat-square)](CHANGELOG.md)
+[![Дискуссии активны](https://img.shields.io/badge/Дискуссии-активны-red.svg?style=flat-square&logo=github)](https://github.com/eaststandart/eaststandart.github.io/discussions/38?sort=new)
+[![Планы развития](https://img.shields.io/badge/Планы-Roadmap-yellow.svg?style=flat-square)](ROADMAP.md)
+[![Лицензия проекта](https://img.shields.io/github/license/eaststandart/eaststandart.github.io?label=Лицензия&style=flat-square&color=teal)](LICENSE)
 
 # Система автоматизации комментариев
 
@@ -72,3 +76,22 @@
 После подготовки комплекта диспетчер сохраняет его в `_output/`, фиксирует изменения в Git и отправляет событие `comment-notify` в репозиторий основного сайта. Дальнейшее получение и публикация комплекта выполняются автоматизацией `eaststandart.github.io`.
 
 * **[Клиентские скрипты Конструктора комментариев](https://github.com/eaststandart/eaststandart.github.io/tree/main/assets/js/comment-builder/)** — JavaScript-модули веб-формы. Отвечают за авторизацию, работу с черновиками и медиаблоками, проверку данных, формирование Markdown и отправку комментария с вложениями. Подробное описание цепочки скриптов находится в [README клиентской подсистемы](https://github.com/eaststandart/eaststandart.github.io/blob/main/assets/js/comment-builder/README.md).
+
+## ⚖️ Лицензирование и правообладание
+
+Все материалы Творческой лаборатории (включая код, инструкции, схемы, чертежи и фотографии), а также права на уникальное наименование проекта защищены.
+
+Полные юридические условия, правила копирования контента и статус происхождения наименования Клуба зафиксированы в документах:
+
+- Лицензия проекта [LICENSE](LICENSE) (CC BY 4.0) 👈
+- Правовая информация и условия использования [TRADEMARKS.md](TRADEMARKS.md) 👈
+
+Пожалуйста, ознакомьтесь с этими документами перед копированием материалов или использованием имени Клуба в своей деятельности.
+
+## 🤝 Соавторство и вклад в развитие проекта
+
+Мы открыты для сотрудничества и приветствуем участие в проекте! Настройка процесса разработки, типовые задачи и алгоритм внесения правок описаны в файле [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Вы можете свободно использовать архитектуру конструктора в своих целях и адаптировать её для учебных и образовательных учреждений под свой рабочий процесс, сделав форк репозиториев фронтенда [eaststandart.github.io](https://eaststandart.github.io/) и базы данных [techlab-comment-builder](https://github.com/eaststandart/techlab-comment-builder).
+
+**Сообщество Лаборатории приветствует развитие открытого инженерного образования и будет радо, если наши наработки помогут вашему кружку или клубу!**
