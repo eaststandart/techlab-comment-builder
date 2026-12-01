@@ -32,7 +32,7 @@
 
 <pre>
 [techlab-comment-builder]
-├── 📂 <a href=".github/workflows/">.github/workflows/</a>  # Сценарии запуска автоматизации (GitHub Actions)
+├── 📂 <a href=".github/workflows/">.github/workflows/</a>    # Сценарии запуска автоматизации (GitHub Actions)
 ├── 📂 <a href="_actions/">_actions/</a>             # Скрипты Python и модули обработки комплектов
 ├── 📁 _input/               # Входные манифесты и исходные вложения
 ├── 📁 _output/              # Выходной шлюз подготовленных комплектов
