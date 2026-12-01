@@ -80,7 +80,18 @@ def enrich_manifest_frontmatter(
     for key in CONFIG_KEYS:
         # Наличие ключа в манифесте всегда имеет приоритет,
         # в том числе если его значение — пустой список.
-        if key in meta or key not in config or config[key] is None:
+        if key in meta:
+            print(
+                f"[manifest_frontmatter] Поле {key} уже задано в манифесте: "
+                f"{meta[key]}. Значение сохранено, настройка из _data пропущена."
+            )
+            continue
+
+        if key not in config or config[key] is None:
+            print(
+                f"[manifest_frontmatter] Поле {key} отсутствует в конфигурации "
+                "или имеет значение null. Пропуск."
+            )
             continue
 
         value = config[key]
@@ -118,17 +129,14 @@ def enrich_manifest_frontmatter(
             ensure_ascii=False,
             separators=(",", ":"),
         )
-        added_keys.append(key)
+        print(
+            f"[manifest_frontmatter] Добавлено {key}: {meta[key]}"
+        )
 
-    if added_keys:
-        print(
-            "[manifest_frontmatter] Добавлены настройки из "
-            f"{os.path.relpath(config_path)}: {', '.join(added_keys)}."
-        )
-    else:
-        print(
-            "[manifest_frontmatter] Новые настройки не добавлены: "
-            "поля манифеста уже заданы или отсутствуют в конфигурации."
-        )
+    print(
+        "[manifest_frontmatter] Обработка Front Matter завершена: "
+        f"{sum(1 for key in CONFIG_KEYS if key in meta)} полей настроек "
+        "присутствуют в итоговых метаданных."
+    )
 
     return meta, updated_body_text, target_files_list, base_filename
