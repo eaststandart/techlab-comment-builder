@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from media_compressor_photo import compress_image_to_webp
 from media_compressor_video import compress_video_to_webm
 from comment_renamer import standardize_bundle_names
+from manifest_frontmatter import enrich_manifest_frontmatter
 
 
 def finish_status(status):
@@ -187,6 +188,16 @@ def analyze_and_process_media():
 
                 updated_body_text, target_files_list, base_filename = standardize_bundle_names(
                     work_dir, meta, body_text, attachments
+                )
+
+                meta, updated_body_text, target_files_list, base_filename = (
+                    enrich_manifest_frontmatter(
+                        meta,
+                        updated_body_text,
+                        target_files_list,
+                        base_filename,
+                        teacher,
+                    )
                 )
 
                 final_transfer_list = []
