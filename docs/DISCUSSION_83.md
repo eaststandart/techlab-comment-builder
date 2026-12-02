@@ -128,7 +128,7 @@
 
 <details>
   <summary>Смотреть видео-материалы 👀</summary>
-  &thinsp;
+  <p></p>
 
 <div>
 
