@@ -7,8 +7,8 @@
 | Discussion | Назначение | Инструкция |
 |---|---|---|
 | `00` | общий тип комментариев | [DISCUSSION_00.md](DISCUSSION_00.md) |
-| [`83`](https://github.com/eaststandart/eaststandart.github.io/discussions/83) | творческий процесс / инженерные занятия | [DISCUSSION_83.md](DISCUSSION_83.md) |
 | [`44`](https://github.com/eaststandart/eaststandart.github.io/discussions/44) | галерея / проекты пробных занятий | [DISCUSSION_44.md](DISCUSSION_44.md) |
+| [`83`](https://github.com/eaststandart/eaststandart.github.io/discussions/83) | творческий процесс / инженерные занятия | [DISCUSSION_83.md](DISCUSSION_83.md) |
 
 В руководствах описываются назначение Discussion, заполнение полей конструктора, структура итогового комментария, Markdown-разметка, медиаматериалы, теги и примеры.
 
