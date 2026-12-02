@@ -1,4 +1,4 @@
-# Discussion #44 — Публикация работ
+# 🌱 Проекты выполненные на пробных занятиях #44
 
 [Открыть Discussion #44](https://github.com/eaststandart/eaststandart.github.io/discussions/44)
 
