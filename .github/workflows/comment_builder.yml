@@ -16,8 +16,10 @@ on:
       - '_input/**.md'
 
   schedule:
-    - cron: '5 0 * * *'
+    - cron: '37 1 * * *'
       timezone: 'Asia/Vladivostok'
+    - cron: '11 10 * * *'
+      timezone: 'Asia/Vladivostok'      
 
 permissions:
   contents: write
