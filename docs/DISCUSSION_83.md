@@ -106,45 +106,68 @@
 
 В итоговом комментарии дополнительный текст и переопределённые значения будут размещены перед автоматически сформированным подвалом. Строка «Преподаватель» при этом будет сформирована автоматически.
 
-## 5. Формат публикации, Markdown и теги
+## 5. Пример итогового Markdown-кода публикации
 
-### Структура итогового комментария
+Ниже приведён пример того, как сформированный комментарий выглядит в исходном Markdown перед публикацией в GitHub Discussions. В нём показаны заголовок, HTML-разметка фотогалереи, раскрывающийся блок с видео и автоматически сформированный подвал.
 
-Форматтер собирает публикацию в следующем порядке:
+```markdown
+## 26.09.2026 · В объективе клуба [Русская]
 
-1. Заголовок с датой в формате `ДД.ММ.ГГГГ` и, если задано, текстом заголовка.
-2. Основной текст, если он заполнен.
-3. Фото- и видеоблоки в том порядке, в котором они добавлены в конструкторе.
-4. Дополнительный текст из поля «Подвал комментария».
-5. Автоматически сформированные строки подвала: «В кадре», «Преподаватель», «Место», «Источник».
+### 📸 Фото-моменты
 
-### Markdown-разметка
+<div>
+<a href="https://github.com/user-attachments/assets/c52ddec4-e75f-4f56-8395-a5da8b81ce97">
+  <img width="371" height="209" alt="2026-creative-proces-regular-1790584930407-2026-09-26" src="https://github.com/user-attachments/assets/c52ddec4-e75f-4f56-8395-a5da8b81ce97" />
+</a>
+<a href="https://github.com/user-attachments/assets/64bbac50-cf73-4119-a7dc-992174dc091d">
+  <img width="371" height="209" alt="2026-creative-proces-regular-1790584936470-2026-09-26" src="https://github.com/user-attachments/assets/64bbac50-cf73-4119-a7dc-992174dc091d" />
+</a>
+<a href="https://github.com/user-attachments/assets/7f056316-e3ef-4963-8096-78564b783f6c">
+  <img width="371" height="209" alt="2026-creative-proces-regular-1790584948966-2026-09-26" src="https://github.com/user-attachments/assets/7f056316-e3ef-4963-8096-78564b783f6c" />
+</a>
+<a href="https://github.com/user-attachments/assets/5198deb9-5ef5-4142-b829-2b86187c638b">
+  <img width="371" height="209" alt="2026-creative-proces-regular-1790584954469-2026-09-26" src="https://github.com/user-attachments/assets/5198deb9-5ef5-4142-b829-2b86187c638b" />
+</a>
+<a href="https://github.com/user-attachments/assets/c86c531b-7b26-42d6-8034-00a1411e4efb">
+  <img width="371" height="209" alt="2026-creative-proces-regular-1790584959457-2026-09-26" src="https://github.com/user-attachments/assets/c86c531b-7b26-42d6-8034-00a1411e4efb" />
+</a>
+<a href="https://github.com/user-attachments/assets/a0ba63c4-d355-4e81-b2cb-f1c06f89740b">
+  <img width="371" height="209" alt="2026-creative-proces-regular-1790584985439-2026-09-26" src="https://github.com/user-attachments/assets/a0ba63c4-d355-4e81-b2cb-f1c06f89740b" />
+</a>
+<a href="https://github.com/user-attachments/assets/a2f61a6e-e346-490b-9cbc-4d758777af6e">
+  <img width="371" height="209" alt="2026-creative-proces-regular-1790584969043-2026-09-26" src="https://github.com/user-attachments/assets/a2f61a6e-e346-490b-9cbc-4d758777af6e" />
+</a>
+<a href="https://github.com/user-attachments/assets/449556a3-6b95-4ef8-a48f-c5b6bfe1ec27">
+  <img width="371" height="209" alt="2026-creative-proces-regular-1790584994138-2026-09-27" src="https://github.com/user-attachments/assets/449556a3-6b95-4ef8-a48f-c5b6bfe1ec27" />
+</a>
+<a href="https://github.com/user-attachments/assets/4a7f87ff-aa48-4ca6-92d5-a2e3d9b0b7b0">
+  <img width="371" height="209" alt="2026-creative-proces-regular-1790584979649-2026-09-26" src="https://github.com/user-attachments/assets/4a7f87ff-aa48-4ca6-92d5-a2e3d9b0b7b0" />
+</a>
+</div>
 
-Основной текст, описания медиаблоков и дополнительный текст подвала передаются в итоговый комментарий с сохранением Markdown-разметки.
+### 🎥 Видео-моменты
 
-Можно использовать:
-- `**полужирный текст**` — **полужирный текст**;
-- `*курсив*` — *курсив*;
-- `[текст ссылки](https://example.com)` — ссылка;
-- маркированные и нумерованные списки;
-- переносы строк и абзацы.
+<details>
+  <summary>Смотреть видео-материалы 👀</summary>
+  &thinsp;
 
-Ссылки в тексте и в поле «Источник» оформляйте стандартным синтаксисом Markdown: `[название](URL)`.
+<div>
 
-### Теги и хэштеги
+[2026-creative-proces-regular-1790584994138-2026-09-27.webm](https://github.com/user-attachments/assets/b4b8135e-5121-482c-b61d-d140dfe69e6b)
 
-Отдельного поля для тегов в Discussion #83 нет. Хэштеги можно добавить в основной текст или в дополнительный текст подвала, например:
+[2026-creative-proces-regular-1790584994139-2026-09-27.webm](https://github.com/user-attachments/assets/25a78d9f-17fe-4254-baf8-bbd145222a24)
 
-```text
-#инженерныезанятия #TechLab #Владивосток
+[2026-creative-proces-regular-1790584994140-2026-09-27.webm](https://github.com/user-attachments/assets/2a857d23-9973-4aaf-b036-5dedc7437645)
+
+[2026-creative-proces-regular-1790584994141-2026-09-27.webm](https://github.com/user-attachments/assets/f4b2d4af-9f8e-417e-b8f6-4df1d551c0e0)
+
+</div>
+</details>
+
+🎬 **В кадре:** Юные инженеры
+👨‍🏫 **Преподаватель:** TechLab @eaststandart
+🏢 **Место:** Детско-юношеский инженерный клуб, г. Владивосток
+🌐 **Источник:** [Творческая лаборатория познавательного развития](https://eaststandart.github.io/)
 ```
 
-Форматтер не преобразует и не назначает теги автоматически: введённые хэштеги остаются обычным текстом комментария. Поэтому указывайте только те теги, которые действительно нужны в публикации.
-
-### Автоматические элементы и ограничения форматтера
-
-- Дата берётся из поля `date` Front Matter и выводится в формате `ДД.ММ.ГГГГ`.
-- Значение `teacher` определяет строку преподавателя: для `TechLab` или `eaststandart` выводится `TechLab @eaststandart`, для другого логина — `@логин`.
-- Для фотографий формируется HTML-галерея с переходом к исходным изображениям.
-- Для видео формируется раскрывающийся блок со ссылками на загруженные видео.
-- В поле «Подвал комментария» строки `В кадре:`, `Место:` и `Источник:` используются для переопределения стандартных значений. Остальной текст выводится перед автоматически сформированными строками.
+В примере ссылки на вложения приведены в полном виде. При реальной публикации URL и имена файлов формируются из загруженных медиаматериалов.
