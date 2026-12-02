@@ -116,32 +116,11 @@
 ### 📸 Фото-моменты
 
 <div>
-<a href="https://github.com/user-attachments/assets/c52ddec4-e75f-4f56-8395-a5da8b81ce97">
-  <img width="371" height="209" alt="2026-creative-proces-regular-1790584930407-2026-09-26" src="https://github.com/user-attachments/assets/c52ddec4-e75f-4f56-8395-a5da8b81ce97" />
+<a href="ССЫЛКА_НА_ФОТО_1">
+  <img width="371" height="209" alt="Фото 1" src="ССЫЛКА_НА_ФОТО_1" />
 </a>
-<a href="https://github.com/user-attachments/assets/64bbac50-cf73-4119-a7dc-992174dc091d">
-  <img width="371" height="209" alt="2026-creative-proces-regular-1790584936470-2026-09-26" src="https://github.com/user-attachments/assets/64bbac50-cf73-4119-a7dc-992174dc091d" />
-</a>
-<a href="https://github.com/user-attachments/assets/7f056316-e3ef-4963-8096-78564b783f6c">
-  <img width="371" height="209" alt="2026-creative-proces-regular-1790584948966-2026-09-26" src="https://github.com/user-attachments/assets/7f056316-e3ef-4963-8096-78564b783f6c" />
-</a>
-<a href="https://github.com/user-attachments/assets/5198deb9-5ef5-4142-b829-2b86187c638b">
-  <img width="371" height="209" alt="2026-creative-proces-regular-1790584954469-2026-09-26" src="https://github.com/user-attachments/assets/5198deb9-5ef5-4142-b829-2b86187c638b" />
-</a>
-<a href="https://github.com/user-attachments/assets/c86c531b-7b26-42d6-8034-00a1411e4efb">
-  <img width="371" height="209" alt="2026-creative-proces-regular-1790584959457-2026-09-26" src="https://github.com/user-attachments/assets/c86c531b-7b26-42d6-8034-00a1411e4efb" />
-</a>
-<a href="https://github.com/user-attachments/assets/a0ba63c4-d355-4e81-b2cb-f1c06f89740b">
-  <img width="371" height="209" alt="2026-creative-proces-regular-1790584985439-2026-09-26" src="https://github.com/user-attachments/assets/a0ba63c4-d355-4e81-b2cb-f1c06f89740b" />
-</a>
-<a href="https://github.com/user-attachments/assets/a2f61a6e-e346-490b-9cbc-4d758777af6e">
-  <img width="371" height="209" alt="2026-creative-proces-regular-1790584969043-2026-09-26" src="https://github.com/user-attachments/assets/a2f61a6e-e346-490b-9cbc-4d758777af6e" />
-</a>
-<a href="https://github.com/user-attachments/assets/449556a3-6b95-4ef8-a48f-c5b6bfe1ec27">
-  <img width="371" height="209" alt="2026-creative-proces-regular-1790584994138-2026-09-27" src="https://github.com/user-attachments/assets/449556a3-6b95-4ef8-a48f-c5b6bfe1ec27" />
-</a>
-<a href="https://github.com/user-attachments/assets/4a7f87ff-aa48-4ca6-92d5-a2e3d9b0b7b0">
-  <img width="371" height="209" alt="2026-creative-proces-regular-1790584979649-2026-09-26" src="https://github.com/user-attachments/assets/4a7f87ff-aa48-4ca6-92d5-a2e3d9b0b7b0" />
+<a href="ССЫЛКА_НА_ФОТО_2">
+  <img width="371" height="209" alt="Фото 2" src="ССЫЛКА_НА_ФОТО_2" />
 </a>
 </div>
 
@@ -153,13 +132,9 @@
 
 <div>
 
-[2026-creative-proces-regular-1790584994138-2026-09-27.webm](https://github.com/user-attachments/assets/b4b8135e-5121-482c-b61d-d140dfe69e6b)
+[2026-09-26-1790584930407_discussion_83_eaststandart_video_01.webm](ССЫЛКА_НА_ВИДЕО_1)
 
-[2026-creative-proces-regular-1790584994139-2026-09-27.webm](https://github.com/user-attachments/assets/25a78d9f-17fe-4254-baf8-bbd145222a24)
-
-[2026-creative-proces-regular-1790584994140-2026-09-27.webm](https://github.com/user-attachments/assets/2a857d23-9973-4aaf-b036-5dedc7437645)
-
-[2026-creative-proces-regular-1790584994141-2026-09-27.webm](https://github.com/user-attachments/assets/f4b2d4af-9f8e-417e-b8f6-4df1d551c0e0)
+[2026-09-26-1790584930407_discussion_83_eaststandart_video_02.webm](ССЫЛКА_НА_ВИДЕО_2)
 
 </div>
 </details>
