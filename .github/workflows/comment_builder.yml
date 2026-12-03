@@ -18,7 +18,7 @@ on:
   schedule:
     - cron: '37 1 * * *'
       timezone: 'Asia/Vladivostok'
-    - cron: '11 10 * * *'
+    - cron: '12 10 * * *'
       timezone: 'Asia/Vladivostok'      
 
 permissions:
