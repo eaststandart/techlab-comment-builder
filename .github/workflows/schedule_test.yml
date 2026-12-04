@@ -1,0 +1,15 @@
+name: Schedule Test
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 0 * * *'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record scheduled start
+        run: |
+          echo "Schedule test started"
+          echo "UTC time: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
