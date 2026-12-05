@@ -61,6 +61,32 @@ def encode_two_pass(output: Path, *, aq_mode: int, row_mt: int, bitrate: int = 7
             p.unlink(missing_ok=True)
 
 
+def encode_controlled(output: Path, *, tuned: bool) -> None:
+    """Одинаковый формат выхода; различается только режим кодирования VP9."""
+    passlog = OUTPUTS / f".passlog-{output.stem}"
+    common = [
+        "ffmpeg", "-y", "-hide_banner", "-i", str(SOURCE), "-map", "0:v:0",
+        "-vf", FILTER, "-pix_fmt", "yuv420p", "-r", "30000/1001",
+        "-color_range", "tv", "-c:v", "libvpx-vp9", "-b:v", "700k",
+        "-deadline", "good",
+    ]
+    audio = ["-map", "0:a:0?", "-c:a", "libopus", "-b:a", "96k", "-ac", "1"]
+    if tuned:
+        video = ["-cpu-used", "0", "-aq-mode", "2", "-row-mt", "0"]
+        try:
+            run([*common, *video, "-pass", "1", "-passlogfile", str(passlog),
+                 "-an", "-f", "null", os.devnull])
+            run([*common, *video, "-pass", "2", "-passlogfile", str(passlog),
+                 *audio, "-f", "webm", str(output)])
+        finally:
+            for p in OUTPUTS.glob(passlog.name + "*"):
+                p.unlink(missing_ok=True)
+    else:
+        # Не задаём aq-mode и row-mt: остаются значения FFmpeg/libvpx по умолчанию.
+        video = ["-cpu-used", "2"]
+        run([*common, *video, *audio, "-f", "webm", str(output)])
+
+
 def encode_module_700k(output: Path) -> None:
     """Точно воспроизводит только 700k-команду из media_compressor_video.py."""
     geo_audio_opts = [
@@ -87,7 +113,7 @@ def encode_module_700k(output: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--experiment", choices=("aq", "row-mt", "module-700k"), required=True)
+    parser.add_argument("--experiment", choices=("aq", "row-mt", "module-700k", "controlled-700k"), required=True)
     args = parser.parse_args()
     for binary in ("ffmpeg", "ffprobe"):
         if not shutil.which(binary):
@@ -122,6 +148,36 @@ def main() -> None:
             "row_mt": "FFmpeg default",
         }
         name = "vp9_700k_exact_module_bitrate_branch"
+    elif args.experiment == "controlled-700k":
+        report_path = REPORTS / "video_700k_controlled_comparison.json"
+        one_pass = OUTPUTS / "vp9_700k_controlled_one_pass_module_settings.webm"
+        two_pass = OUTPUTS / "vp9_700k_controlled_two_pass_aq2_rowmt0.webm"
+        for output in (one_pass, two_pass):
+            output.unlink(missing_ok=True)
+        encode_controlled(one_pass, tuned=False)
+        encode_controlled(two_pass, tuned=True)
+        outputs = [one_pass, two_pass]
+        fixed_parameters = {
+            "common_output": {
+                "geometry": "720x480 storage, SAR 853:720",
+                "fps": "30000/1001",
+                "pixel_format": "yuv420p",
+                "color_range": "tv",
+                "audio": "Opus 96k mono",
+                "video_codec": "libvpx-vp9",
+                "target_video_bitrate": "700k",
+                "deadline": "good",
+            },
+            "one_pass_module_encoding": {
+                "passes": 1, "cpu_used": 2,
+                "aq_mode": "FFmpeg default", "row_mt": "FFmpeg default"
+            },
+            "two_pass_tuned_encoding": {
+                "passes": 2, "cpu_used": 0, "aq_mode": 2, "row_mt": 0
+            },
+            "only_differences": "encoding pass mode and VP9 encoder options; output format settings are held constant"
+        }
+        name = "vp9_700k_controlled_one_pass_vs_two_pass"
     else:
         config = json.loads((HERE / "config" / "video_700k.json").read_text(encoding="utf-8"))
         if args.experiment == "aq":
