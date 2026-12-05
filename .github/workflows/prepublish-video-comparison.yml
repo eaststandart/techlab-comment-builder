@@ -8,9 +8,9 @@ permissions:
 
 jobs:
   compare-video:
-    name: Compare video compression methods
+    name: Compare FFmpeg with HandBrake profile
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,9 +27,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: prepublish-video-comparison
+          name: prepublish-handbrake-profile-comparison
           path: |
-            _prepublish/test_ffmpeg_vp9_crf25_cpu1.webm
+            _prepublish/test_ffmpeg_handbrake_match.webm
             _prepublish/test_ffmpeg_comparison.json
           if-no-files-found: warn
           retention-days: 14
