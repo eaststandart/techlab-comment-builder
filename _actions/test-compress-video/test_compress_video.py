@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+from array import array
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -140,9 +142,91 @@ def encode_module_geometry(output: Path, *, tuned: bool) -> None:
             p.unlink(missing_ok=True)
 
 
+
+def audio_quality_metrics(reference: Path, candidate: Path) -> dict:
+    """Сравнивает декодированный звук с оригиналом по SI-SDR и RMS-ошибке."""
+    def decode(path: Path) -> array:
+        p = subprocess.run([
+            "ffmpeg", "-v", "error", "-i", str(path), "-map", "0:a:0",
+            "-vn", "-ac", "1", "-ar", "48000", "-f", "f32le", "pipe:1"
+        ], check=True, capture_output=True)
+        samples = array("f")
+        samples.frombytes(p.stdout)
+        return samples
+
+    ref = decode(reference)
+    test = decode(candidate)
+    count = min(len(ref), len(test))
+    if count == 0:
+        raise RuntimeError(f"Не удалось получить аудиосэмплы: {reference.name}, {candidate.name}")
+    ref = ref[:count]
+    test = test[:count]
+    ref_energy = sum(float(x) * float(x) for x in ref)
+    err_energy = sum((float(x) - float(y)) ** 2 for x, y in zip(ref, test))
+    dot = sum(float(x) * float(y) for x, y in zip(ref, test))
+    scale = dot / ref_energy if ref_energy else 0.0
+    residual = sum((float(y) - scale * float(x)) ** 2 for x, y in zip(ref, test))
+    si_sdr = 10 * math.log10((scale * scale * ref_energy) / residual) if residual > 0 and ref_energy > 0 else None
+    rms_error = math.sqrt(err_energy / count)
+    return {
+        "metric": "SI-SDR (higher is closer to reference; not a perceptual listening test)",
+        "si_sdr_db": round(si_sdr, 3) if si_sdr is not None else None,
+        "rms_error": round(rms_error, 8),
+        "compared_samples": count,
+        "sample_rate_hz": 48000,
+        "channels_compared": 1,
+    }
+
+
+def audio_packet_size(path: Path) -> int:
+    output = run([
+        "ffprobe", "-v", "error", "-select_streams", "a:0",
+        "-show_entries", "packet=size", "-of", "csv=p=0", str(path)
+    ])
+    return sum(int(line) for line in output.splitlines() if line.strip().isdigit())
+
+
+def encode_audio_codec_comparison(outputs: list[Path]) -> dict:
+    """Один и тот же VP9-поток мультиплексируется с Vorbis и Opus."""
+    video_only = OUTPUTS / ".vp9_700k_aq2_video_only.webm"
+    passlog = OUTPUTS / ".passlog-audio-codec"
+    geometry_filter = "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',scale=trunc(iw/2)*2:trunc(ih/2)*2"
+    video_base = [
+        "ffmpeg", "-y", "-hide_banner", "-i", str(SOURCE), "-map", "0:v:0",
+        "-vf", geometry_filter, "-pix_fmt", "yuv420p", "-r", "30",
+        "-c:v", "libvpx-vp9", "-b:v", "700k", "-deadline", "good",
+        "-cpu-used", "0", "-aq-mode", "2", "-row-mt", "0",
+    ]
+    try:
+        run([*video_base, "-pass", "1", "-passlogfile", str(passlog),
+             "-an", "-f", "null", os.devnull])
+        run([*video_base, "-pass", "2", "-passlogfile", str(passlog),
+             "-an", "-f", "webm", str(video_only)])
+
+        for codec, output in (("libvorbis", outputs[0]), ("libopus", outputs[1])):
+            run([
+                "ffmpeg", "-y", "-hide_banner", "-i", str(video_only), "-i", str(SOURCE),
+                "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+                "-c:a", codec, "-b:a", "96k", "-ac", "1", "-ar", "48000",
+                "-shortest", "-f", "webm", str(output),
+            ])
+    finally:
+        video_only.unlink(missing_ok=True)
+        for path in OUTPUTS.glob(passlog.name + "*"):
+            path.unlink(missing_ok=True)
+
+    return {
+        "shared_video_stream": "Both files contain the exact same VP9 bitstream; video is encoded once and copied during muxing.",
+        "audio_packet_bytes": {path.name: audio_packet_size(path) for path in outputs},
+        "audio_quality_vs_source": {
+            path.name: audio_quality_metrics(SOURCE, path) for path in outputs
+        },
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--experiment", choices=("aq", "row-mt", "module-700k", "controlled-700k", "module-geometry-700k"), required=True)
+    parser.add_argument("--experiment", choices=("aq", "row-mt", "module-700k", "controlled-700k", "module-geometry-700k", "audio-codec"), required=True)
     args = parser.parse_args()
     for binary in ("ffmpeg", "ffprobe"):
         if not shutil.which(binary):
@@ -153,7 +237,32 @@ def main() -> None:
     OUTPUTS.mkdir(parents=True, exist_ok=True)
     REPORTS.mkdir(parents=True, exist_ok=True)
 
-    if args.experiment == "module-geometry-700k":
+    if args.experiment == "audio-codec":
+        vorbis = OUTPUTS / "vp9_700k_aq2_vorbis_96k_mono.webm"
+        opus = OUTPUTS / "vp9_700k_aq2_opus_96k_mono.webm"
+        report_path = REPORTS / "audio_codec_vorbis_vs_opus_96k.json"
+        outputs = [vorbis, opus]
+        for output in outputs:
+            output.unlink(missing_ok=True)
+        audio_comparison = encode_audio_codec_comparison(outputs)
+        fixed_parameters = {
+            "video_codec": "libvpx-vp9",
+            "video_bitrate": "700k",
+            "video_passes": 2,
+            "cpu_used": 0,
+            "aq_mode": 2,
+            "row_mt": 0,
+            "geometry": "same scaling expression as media_compressor_video.py; long side 854, even dimensions",
+            "fps": "30",
+            "pixel_format": "yuv420p",
+            "audio_bitrate": "96k",
+            "audio_channels": 1,
+            "audio_sample_rate": "48000 Hz",
+            "only_variable": "audio codec: Vorbis vs Opus",
+            "comparison_method": "encode video once; copy identical VP9 stream into both WebM files; encode only the audio track differently",
+        }
+        name = "vp9_700k_aq2_audio_codec_vorbis_vs_opus"
+    elif args.experiment == "module-geometry-700k":
         one_pass = OUTPUTS / "vp9_700k_module_geometry_one_pass.webm"
         tuned = OUTPUTS / "vp9_700k_module_geometry_two_pass_aq2.webm"
         report_path = REPORTS / "video_700k_module_geometry_comparison.json"
@@ -255,6 +364,7 @@ def main() -> None:
 
     report = {
         "test": name,
+        **({"audio_comparison": audio_comparison} if args.experiment == "audio-codec" else {}),
         "source": probe(SOURCE),
         "handbrake_reference": probe(HANDBRAKE),
         "fixed_parameters": fixed_parameters,
