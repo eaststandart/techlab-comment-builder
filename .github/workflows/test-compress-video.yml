@@ -12,6 +12,7 @@ on:
           - row-mt
           - module-700k
           - controlled-700k
+          - module-geometry-700k
   push:
     branches: [main]
     paths:
@@ -34,13 +35,13 @@ jobs:
           sudo apt-get install --yes ffmpeg
       - name: Run experiment
         env:
-          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && 'controlled-700k') || 'aq' }}
+          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && 'module-geometry-700k') || 'aq' }}
         run: python3 _actions/test-compress-video/test_compress_video.py --experiment "$EXPERIMENT"
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: video-compression-${{ inputs.experiment || (github.event_name == 'push' && 'module-700k') || 'aq' }}
+          name: video-compression-${{ inputs.experiment || (github.event_name == 'push' && 'module-geometry-700k') || 'aq' }}
           path: |
             _actions/test-compress-video/video/results/*
             _actions/test-compress-video/video/reports/*
