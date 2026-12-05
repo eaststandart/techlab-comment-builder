@@ -51,9 +51,10 @@ OUTPUTS = {
     "module_crf25": ROOT / "test_module_crf25.webm",
     "module_700k": ROOT / "test_module_700k.webm",
     "hb_profile_crf25": ROOT / "test_hb_profile_crf25.webm",
-    "hb_2pass_600k": ROOT / "test_hb_2pass_600k.webm",
-    "hb_2pass_700k": ROOT / "test_hb_2pass_700k.webm",
-    "hb_2pass_800k": ROOT / "test_hb_2pass_800k.webm",
+    "hb_2pass_600k_slower": ROOT / "test_hb_2pass_600k_slower.webm",
+    "hb_2pass_700k_slower": ROOT / "test_hb_2pass_700k_slower.webm",
+    "hb_2pass_800k_slower": ROOT / "test_hb_2pass_800k_slower.webm",
+    "hb_2pass_700k_turbo_first": ROOT / "test_hb_2pass_700k_turbo_first.webm",
 }
 
 
@@ -90,8 +91,13 @@ def encode_single_pass(output: Path, video_options: list[str], common: list[str]
     ])
 
 
-def encode_two_pass(output: Path, bitrate_k: int) -> None:
-    passlog = ROOT / f"test_passlog_{bitrate_k}k"
+def encode_two_pass(
+    output: Path,
+    bitrate_k: int,
+    first_pass_cpu_used: int = 0,
+    second_pass_cpu_used: int = 0,
+) -> None:
+    passlog = ROOT / f"test_passlog_{output.stem}"
     common_video = [
         "-vf", HB_FILTER,
         "-pix_fmt", "yuv420p",
@@ -99,22 +105,24 @@ def encode_two_pass(output: Path, bitrate_k: int) -> None:
         "-c:v", "libvpx-vp9",
         "-b:v", f"{bitrate_k}k",
         "-deadline", "good",
-        "-cpu-used", "2",
         "-color_range", "tv",
     ]
     try:
-        # Первый проход анализирует только видео и не создаёт итоговый файл.
+        # Slower в HandBrake для VP9 соответствует cpu-used=0.
+        # Turbo first pass отдельно моделируем cpu-used=4, не предполагая,
+        # что HandBrake применяет эту оптимизацию к VP9.
         run([
             "ffmpeg", "-y", "-hide_banner", "-i", str(SOURCE),
             "-map", "0:v:0", *common_video,
+            "-cpu-used", str(first_pass_cpu_used),
             "-an", "-pass", "1", "-passlogfile", str(passlog),
             "-f", "null", os.devnull,
         ])
-        # Второй проход использует статистику первого и создаёт WebM.
         run([
             "ffmpeg", "-y", "-hide_banner", "-i", str(SOURCE),
             "-map", "0:v:0", "-map", "0:a:0?",
             *common_video,
+            "-cpu-used", str(second_pass_cpu_used),
             "-c:a", "libopus", "-b:a", "96k", "-ac", "1",
             "-pass", "2", "-passlogfile", str(passlog),
             "-f", "webm", str(output),
@@ -169,9 +177,22 @@ def main() -> None:
             HB_COMMON,
         )
 
-        # Несколько двухпроходных тестов с разными целевыми битрейтами.
+        # Полный slower-проход на трёх битрейтах.
         for bitrate in (600, 700, 800):
-            encode_two_pass(OUTPUTS[f"hb_2pass_{bitrate}k"], bitrate)
+            encode_two_pass(
+                OUTPUTS[f"hb_2pass_{bitrate}k_slower"],
+                bitrate,
+                first_pass_cpu_used=0,
+                second_pass_cpu_used=0,
+            )
+
+        # Отдельная проверка turbo-подобного ускоренного первого прохода.
+        encode_two_pass(
+            OUTPUTS["hb_2pass_700k_turbo_first"],
+            700,
+            first_pass_cpu_used=4,
+            second_pass_cpu_used=0,
+        )
 
         generated = list(OUTPUTS.values())
         module_winner = min(
@@ -194,9 +215,10 @@ def main() -> None:
                 "module_crf25": "Exact CRF mode copied from the working module.",
                 "module_700k": "Exact 700k mode copied from the working module.",
                 "hb_profile_crf25": "CQ25 with HandBrake storage geometry, SAR, fps and Opus audio.",
-                "hb_2pass_600k": "Two-pass VP9 target bitrate 600k with HandBrake geometry/audio.",
-                "hb_2pass_700k": "Two-pass VP9 target bitrate 700k with HandBrake geometry/audio.",
-                "hb_2pass_800k": "Two-pass VP9 target bitrate 800k with HandBrake geometry/audio.",
+                "hb_2pass_600k_slower": "Two-pass VP9 600k, cpu-used=0 in both passes (HandBrake Slower mapping).",
+                "hb_2pass_700k_slower": "Two-pass VP9 700k, cpu-used=0 in both passes (HandBrake Slower mapping).",
+                "hb_2pass_800k_slower": "Two-pass VP9 800k, cpu-used=0 in both passes (HandBrake Slower mapping).",
+                "hb_2pass_700k_turbo_first": "Two-pass VP9 700k, cpu-used=4 on pass 1 and cpu-used=0 on pass 2; turbo-like approximation, not assumed to be HandBrake's VP9 implementation.",
             },
             "handbrake_reference": probe(HANDBRAKE),
             "previous_ffmpeg_reference": probe(OLD_FFMPEG),
