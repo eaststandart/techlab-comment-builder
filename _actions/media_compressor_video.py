@@ -8,6 +8,7 @@
 @version 1.0.0
 """
 
+import glob
 import json
 import os
 import subprocess
@@ -70,7 +71,8 @@ def compress_video_to_webm(source_path, target_path):
     """
     WebM в пределах геометрических ограничений оставляет без изменений.
     WebM большего размера уменьшает на месте; другие поддерживаемые видео
-    перекодирует в WebM, сохраняя сравнение CRF 25 и 700 kbps.
+    перекодирует в WebM, выбирая наименьший результат из CRF 25 и двух
+    режимов битрейта 700 kbps.
     Возвращает True для нового файла, "PRESERVED" для WebM и False при ошибке.
     """
     filename = os.path.basename(source_path)
@@ -79,6 +81,14 @@ def compress_video_to_webm(source_path, target_path):
 
     tmp_crf_path = os.path.join(base_dir, "tmp_quality_crf.webm")
     tmp_bit_path = os.path.join(base_dir, "tmp_bitrate_700k.webm")
+    tmp_aq2_path = os.path.join(base_dir, "tmp_bitrate_700k_aq2.webm")
+    tmp_aq2_passlog = os.path.join(base_dir, "tmp_bitrate_700k_aq2_passlog")
+
+    geo_video_opts = [
+        "-vf", "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',scale=trunc(iw/2)*2:trunc(ih/2)*2",
+        "-pix_fmt", "yuv420p",
+        "-r", "30",
+    ]
 
     geo_audio_opts = [
         "-vf", "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',scale=trunc(iw/2)*2:trunc(ih/2)*2",
@@ -110,8 +120,11 @@ def compress_video_to_webm(source_path, target_path):
         source_size = os.path.getsize(source_path)
         print(f"[media_compressor_video] Файл: {filename} ({source_size} байт).")
 
-        for temp_file in (tmp_crf_path, tmp_bit_path):
+        for temp_file in (tmp_crf_path, tmp_bit_path, tmp_aq2_path):
             if os.path.exists(temp_file):
+                os.remove(temp_file)
+        for temp_file in glob.glob(f"{tmp_aq2_passlog}*"):
+            if os.path.isfile(temp_file):
                 os.remove(temp_file)
 
         cmd_crf = [
@@ -126,33 +139,66 @@ def compress_video_to_webm(source_path, target_path):
         ] + geo_audio_opts + [tmp_bit_path]
         subprocess.run(cmd_bit, check=True, capture_output=True)
 
+        cmd_aq2_pass1 = [
+            "ffmpeg", "-i", source_path,
+            "-c:v", "libvpx-vp9", "-b:v", "700k"
+        ] + geo_video_opts + [
+            "-deadline", "good",
+            "-cpu-used", "0",
+            "-aq-mode", "2",
+            "-row-mt", "0",
+            "-pass", "1",
+            "-passlogfile", tmp_aq2_passlog,
+            "-an",
+            "-f", "null",
+            "-y", os.devnull
+        ]
+        subprocess.run(cmd_aq2_pass1, check=True, capture_output=True)
+
+        cmd_aq2_pass2 = [
+            "ffmpeg", "-i", source_path,
+            "-c:v", "libvpx-vp9", "-b:v", "700k"
+        ] + geo_video_opts + [
+            "-c:a", "libvorbis",
+            "-b:a", "96k",
+            "-ac", "1",
+            "-strict", "-2",
+            "-deadline", "good",
+            "-cpu-used", "0",
+            "-aq-mode", "2",
+            "-row-mt", "0",
+            "-pass", "2",
+            "-passlogfile", tmp_aq2_passlog,
+            "-y", tmp_aq2_path
+        ]
+        subprocess.run(cmd_aq2_pass2, check=True, capture_output=True)
+
         size_crf = os.path.getsize(tmp_crf_path) if os.path.exists(tmp_crf_path) else float("inf")
         size_bit = os.path.getsize(tmp_bit_path) if os.path.exists(tmp_bit_path) else float("inf")
+        size_aq2 = os.path.getsize(tmp_aq2_path) if os.path.exists(tmp_aq2_path) else float("inf")
 
         _print_mode_result("Режим качества (CRF 25)", size_crf)
         _print_mode_result("Режим битрейта (700 kbps)", size_bit)
+        _print_mode_result("Режим битрейта (700 kbps, AQ2)", size_aq2)
 
-        if size_crf == float("inf") and size_bit == float("inf"):
+        candidates = (
+            (size_crf, tmp_crf_path, "CRF 25"),
+            (size_bit, tmp_bit_path, "700 kbps"),
+            (size_aq2, tmp_aq2_path, "700 kbps AQ2"),
+        )
+        winner_size, winner, winner_label = min(candidates, key=lambda item: item[0])
+
+        if winner_size == float("inf"):
             raise RuntimeError("Ни один режим FFmpeg не создал выходной файл.")
 
-        if size_crf <= size_bit:
-            winner = tmp_crf_path
-            loser = tmp_bit_path
-            difference = size_bit - size_crf
-            compression = (source_size - size_crf) / source_size * 100 if source_size > 0 else 0
-            result_text = f"сжатие {compression:.1f}%" if compression >= 0 else f"увеличение размера {abs(compression):.1f}%"
-            print(f"[media_compressor_video] Выбран режим CRF 25 ({result_text}).")
-        else:
-            winner = tmp_bit_path
-            loser = tmp_crf_path
-            difference = size_crf - size_bit
-            compression = (source_size - size_bit) / source_size * 100 if source_size > 0 else 0
-            result_text = f"сжатие {compression:.1f}%" if compression >= 0 else f"увеличение размера {abs(compression):.1f}%"
-            print(f"[media_compressor_video] Выбран режим 700 kbps ({result_text}).")
+        compression = (source_size - winner_size) / source_size * 100 if source_size > 0 else 0
+        result_text = f"сжатие {compression:.1f}%" if compression >= 0 else f"увеличение размера {abs(compression):.1f}%"
+        print(f"[media_compressor_video] Выбран режим {winner_label} ({result_text}).")
 
         os.replace(winner, target_path)
-        if os.path.exists(loser):
-            os.remove(loser)
+        for temp_file in (tmp_crf_path, tmp_bit_path, tmp_aq2_path):
+            if os.path.exists(temp_file):
+                os.remove(temp_file)
 
         print(f"[media_compressor_video] Обработка '{filename}' успешно завершена.")
         return "PRESERVED" if is_webm else True
@@ -185,6 +231,9 @@ def compress_video_to_webm(source_path, target_path):
         return f"RETRY|{filename}|{reason}"
 
     finally:
-        for temp_file in (tmp_crf_path, tmp_bit_path):
+        for temp_file in (tmp_crf_path, tmp_bit_path, tmp_aq2_path):
             if os.path.exists(temp_file):
+                os.remove(temp_file)
+        for temp_file in glob.glob(f"{tmp_aq2_passlog}*"):
+            if os.path.isfile(temp_file):
                 os.remove(temp_file)
