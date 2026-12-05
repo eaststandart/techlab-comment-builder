@@ -11,6 +11,7 @@ on:
           - aq
           - row-mt
           - module-700k
+          - controlled-700k
   push:
     branches: [main]
     paths:
