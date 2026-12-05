@@ -1,0 +1,35 @@
+name: Prepublish video compression test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare-video:
+    name: Compare video compression methods
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+
+      - name: Run isolated comparison
+        run: python3 _prepublish/test_video_compression.py
+
+      - name: Publish comparison results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prepublish-video-comparison
+          path: |
+            _prepublish/test_ffmpeg_vp9_crf25_cpu1.webm
+            _prepublish/test_ffmpeg_comparison.json
+          if-no-files-found: warn
+          retention-days: 14
