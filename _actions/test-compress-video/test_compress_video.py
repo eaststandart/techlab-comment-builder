@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""Единая точка запуска изолированных экспериментов VP9 700k."""
+"""Изолированные эксперименты VP9 700k без запуска режима CRF рабочего модуля."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import shutil
 import subprocess
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]
-CONFIG = HERE / "config" / "video_700k.json"
 DATA = HERE / "video"
 SOURCE = DATA / "source" / "VID_20261205_113626.mp4"
 HANDBRAKE = DATA / "source" / "730633879-0a99069c-7da2-4819-b9fd-8a6b2edf2b5d.webm"
@@ -63,9 +60,33 @@ def encode_two_pass(output: Path, *, aq_mode: int, row_mt: int, bitrate: int = 7
             p.unlink(missing_ok=True)
 
 
+def encode_module_700k(output: Path) -> None:
+    """Точно воспроизводит только 700k-команду из media_compressor_video.py."""
+    geo_audio_opts = [
+        "-vf", "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',scale=trunc(iw/2)*2:trunc(ih/2)*2",
+        "-pix_fmt", "yuv420p",
+        "-r", "30",
+        "-c:a", "libvorbis",
+        "-b:a", "96k",
+        "-ac", "1",
+        "-strict", "-2",
+        "-deadline", "good",
+        "-cpu-used", "2",
+        "-y",
+    ]
+    command = [
+        "ffmpeg", "-i", str(SOURCE),
+        "-c:v", "libvpx-vp9", "-b:v", "700k",
+        *geo_audio_opts, str(output),
+    ]
+    print("[test-compress-video] Запускается только ветка 700k из media_compressor_video.py.")
+    print("[test-compress-video] Ветка CRF 25 не вызывается.")
+    run(command)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--experiment", choices=("aq", "row-mt"), required=True)
+    parser.add_argument("--experiment", choices=("aq", "row-mt", "module-700k"), required=True)
     args = parser.parse_args()
     for binary in ("ffmpeg", "ffprobe"):
         if not shutil.which(binary):
@@ -73,33 +94,51 @@ def main() -> None:
     for path in (SOURCE, HANDBRAKE):
         if not path.is_file():
             raise SystemExit(f"Required input is missing: {path}")
-    config = json.loads(CONFIG.read_text(encoding="utf-8"))
     OUTPUTS.mkdir(parents=True, exist_ok=True)
     REPORTS.mkdir(parents=True, exist_ok=True)
 
-    if args.experiment == "aq":
-        cases = [(mode, config["row_mt"]) for mode in range(4)]
-        report_path = REPORTS / "video_700k_aq.json"
-        name = "vp9_700k_two_pass_aq_mode_sweep"
+    if args.experiment == "module-700k":
+        output = OUTPUTS / "vp9_700k_media_compressor_module.webm"
+        report_path = REPORTS / "video_700k_media_compressor_module.json"
+        output.unlink(missing_ok=True)
+        encode_module_700k(output)
+        outputs = [output]
+        fixed_parameters = {
+            "source_module": "_actions/media_compressor_video.py",
+            "branch": "cmd_bit only; cmd_crf is not executed",
+            "video_codec": "libvpx-vp9",
+            "video_bitrate": "700k",
+            "passes": 1,
+            "cpu_used": 2,
+            "deadline": "good",
+            "geometry": "long side <=854; even dimensions",
+            "fps": "30",
+            "pixel_format": "yuv420p",
+            "audio_codec": "libvorbis",
+            "audio_bitrate": "96k",
+            "audio_channels": 1,
+            "aq_mode": "FFmpeg default",
+            "row_mt": "FFmpeg default",
+        }
+        name = "vp9_700k_exact_module_bitrate_branch"
     else:
-        cases = [(config["aq_mode"], value) for value in (0, 1)]
-        report_path = REPORTS / "video_700k_row_mt.json"
-        name = "vp9_700k_two_pass_row_mt_comparison"
-
-    outputs = []
-    for first, second in cases:
-        tag = f"aq{first}" if args.experiment == "aq" else f"aq{first}_row-mt{second}"
-        path = OUTPUTS / f"vp9_700k_{tag}.webm"
-        path.unlink(missing_ok=True)
-        aq, row_mt = (first, second) if args.experiment == "aq" else (first, second)
-        encode_two_pass(path, aq_mode=aq, row_mt=row_mt)
-        outputs.append(path)
-
-    report = {
-        "test": name,
-        "source": probe(SOURCE),
-        "handbrake_reference": probe(HANDBRAKE),
-        "fixed_parameters": {
+        config = json.loads((HERE / "config" / "video_700k.json").read_text(encoding="utf-8"))
+        if args.experiment == "aq":
+            cases = [(mode, config["row_mt"]) for mode in range(4)]
+            report_path = REPORTS / "video_700k_aq.json"
+            name = "vp9_700k_two_pass_aq_mode_sweep"
+        else:
+            cases = [(config["aq_mode"], value) for value in (0, 1)]
+            report_path = REPORTS / "video_700k_row_mt.json"
+            name = "vp9_700k_two_pass_row_mt_comparison"
+        outputs = []
+        for first, second in cases:
+            tag = f"aq{first}" if args.experiment == "aq" else f"aq{first}_row-mt{second}"
+            path = OUTPUTS / f"vp9_700k_{tag}.webm"
+            path.unlink(missing_ok=True)
+            encode_two_pass(path, aq_mode=first, row_mt=second)
+            outputs.append(path)
+        fixed_parameters = {
             "video_codec": "libvpx-vp9", "target_video_bitrate": "700k",
             "passes": 2, "cpu_used": 0, "deadline": "good",
             "geometry": "720x480 storage, SAR 853:720", "fps": "30000/1001",
@@ -107,7 +146,13 @@ def main() -> None:
             "aq_mode": config["aq_mode"] if args.experiment == "row-mt" else "0,1,2,3",
             "row_mt": config["row_mt"] if args.experiment == "aq" else "0,1",
             "only_variable": args.experiment,
-        },
+        }
+
+    report = {
+        "test": name,
+        "source": probe(SOURCE),
+        "handbrake_reference": probe(HANDBRAKE),
+        "fixed_parameters": fixed_parameters,
         "outputs": [probe(p) for p in outputs],
         "ssim_vs_source": {p.name: ssim(SOURCE, p) for p in [HANDBRAKE, *outputs]},
         "ssim_vs_handbrake": {p.name: ssim(HANDBRAKE, p) for p in outputs},
