@@ -18,16 +18,16 @@ REPORT = ROOT / "test_ffmpeg_comparison.json"
 
 def run(args: list[str]) -> str:
     result = subprocess.run(args, check=True, text=True, capture_output=True)
-    return (result.stdout + "\\n" + result.stderr).strip()
+    return (result.stdout + "\n" + result.stderr).strip()
 
 
 def probe(path: Path) -> dict:
-    raw = run([
+    result = subprocess.run([
         "ffprobe", "-v", "error", "-show_entries",
         "format=duration,size,bit_rate:stream=codec_type,codec_name,width,height,avg_frame_rate,sample_rate,channels",
         "-of", "json", str(path),
-    ])
-    data = json.loads(raw)
+    ], check=True, text=True, capture_output=True)
+    data = json.loads(result.stdout)
     return {
         "file": path.name,
         "size_bytes": path.stat().st_size,
