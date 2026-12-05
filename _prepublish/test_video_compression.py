@@ -18,7 +18,7 @@ REPORT = ROOT / "test_ffmpeg_comparison.json"
 
 def run(args: list[str]) -> str:
     result = subprocess.run(args, check=True, text=True, capture_output=True)
-    return result.stdout.strip()
+    return (result.stdout + "\\n" + result.stderr).strip()
 
 
 def probe(path: Path) -> dict:
@@ -64,10 +64,13 @@ def main() -> None:
     run([
         "ffmpeg", "-y", "-hide_banner", "-i", str(SOURCE),
         "-map", "0:v:0", "-map", "0:a:0?",
-        "-vf", "scale=854:480:flags=lanczos,fps=30",
+        "-vf", "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',scale=trunc(iw/2)*2:trunc(ih/2)*2",
+        "-pix_fmt", "yuv420p",
+        "-r", "30",
         "-c:v", "libvpx-vp9", "-crf", "25", "-b:v", "0",
-        "-deadline", "good", "-cpu-used", "1",
         "-c:a", "libopus", "-b:a", "96k", "-ac", "1",
+        "-strict", "-2",
+        "-deadline", "good", "-cpu-used", "1",
         "-f", "webm", str(NEW_FFMPEG),
     ])
 
