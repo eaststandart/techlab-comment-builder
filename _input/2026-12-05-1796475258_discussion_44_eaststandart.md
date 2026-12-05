@@ -2,13 +2,13 @@
 publish_as_bot: false
 discussion_number: 44
 date: 2026-12-05
-timestamp: 1796475270
-published: false
+timestamp: 1796475400
+published: true
 title: "Робот жучок"
 teacher: "eaststandart"
 ---
 
-# Черновик комментария
+# Комментарий для публикации
 
 ## Структура комментария
 
