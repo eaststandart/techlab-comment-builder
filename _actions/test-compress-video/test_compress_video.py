@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Единая точка запуска изолированных экспериментов VP9 700k."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+CONFIG = HERE / "config" / "video_700k.json"
+DATA = HERE / "video"
+SOURCE = DATA / "source" / "VID_20261205_113626.mp4"
+HANDBRAKE = DATA / "source" / "730633879-0a99069c-7da2-4819-b9fd-8a6b2edf2b5d.webm"
+OUTPUTS = DATA / "results"
+REPORTS = DATA / "reports"
+FILTER = "bwdif=mode=send_frame:parity=auto:deint=interlaced,scale=720:480:flags=lanczos,setsar=853/720"
+
+
+def run(args: list[str]) -> str:
+    p = subprocess.run(args, check=True, text=True, capture_output=True)
+    return (p.stdout + "\n" + p.stderr).strip()
+
+
+def probe(path: Path) -> dict:
+    p = subprocess.run([
+        "ffprobe", "-v", "error", "-show_entries",
+        "format=duration,size,bit_rate:stream=codec_type,codec_name,width,height,sample_aspect_ratio,display_aspect_ratio,avg_frame_rate,sample_rate,channels,color_range",
+        "-of", "json", str(path)
+    ], check=True, text=True, capture_output=True)
+    data = json.loads(p.stdout)
+    return {"file": path.name, "size_bytes": path.stat().st_size,
+            "size_kib": round(path.stat().st_size / 1024, 2),
+            "duration_seconds": float(data.get("format", {}).get("duration", 0)),
+            "streams": data.get("streams", [])}
+
+
+def ssim(reference: Path, candidate: Path) -> str:
+    filt = ("[0:v]scale=853:480:flags=lanczos,fps=30000/1001,setsar=1,setpts=PTS-STARTPTS[a];"
+            "[1:v]scale=853:480:flags=lanczos,fps=30000/1001,setsar=1,setpts=PTS-STARTPTS[b];[a][b]ssim")
+    output = run(["ffmpeg", "-hide_banner", "-i", str(reference), "-i", str(candidate),
+                  "-filter_complex", filt, "-an", "-f", "null", "-"])
+    return next((line.strip() for line in output.splitlines() if "SSIM" in line), "SSIM unavailable")
+
+
+def encode_two_pass(output: Path, *, aq_mode: int, row_mt: int, bitrate: int = 700) -> None:
+    passlog = OUTPUTS / f".passlog-{output.stem}"
+    base = ["ffmpeg", "-y", "-hide_banner", "-i", str(SOURCE), "-map", "0:v:0",
+            "-vf", FILTER, "-pix_fmt", "yuv420p", "-r", "30000/1001",
+            "-c:v", "libvpx-vp9", "-b:v", f"{bitrate}k", "-deadline", "good",
+            "-cpu-used", "0", "-color_range", "tv", "-aq-mode", str(aq_mode),
+            "-row-mt", str(row_mt)]
+    try:
+        run([*base, "-pass", "1", "-passlogfile", str(passlog), "-an", "-f", "null", os.devnull])
+        run([*base, "-pass", "2", "-passlogfile", str(passlog), "-map", "0:a:0?",
+             "-c:a", "libopus", "-b:a", "96k", "-ac", "1", "-f", "webm", str(output)])
+    finally:
+        for p in OUTPUTS.glob(passlog.name + "*"):
+            p.unlink(missing_ok=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--experiment", choices=("aq", "row-mt"), required=True)
+    args = parser.parse_args()
+    for binary in ("ffmpeg", "ffprobe"):
+        if not shutil.which(binary):
+            raise SystemExit(f"Required executable not found: {binary}")
+    for path in (SOURCE, HANDBRAKE):
+        if not path.is_file():
+            raise SystemExit(f"Required input is missing: {path}")
+    config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    OUTPUTS.mkdir(parents=True, exist_ok=True)
+    REPORTS.mkdir(parents=True, exist_ok=True)
+
+    if args.experiment == "aq":
+        cases = [(mode, config["row_mt"]) for mode in range(4)]
+        report_path = REPORTS / "video_700k_aq.json"
+        name = "vp9_700k_two_pass_aq_mode_sweep"
+    else:
+        cases = [(config["aq_mode"], value) for value in (0, 1)]
+        report_path = REPORTS / "video_700k_row_mt.json"
+        name = "vp9_700k_two_pass_row_mt_comparison"
+
+    outputs = []
+    for first, second in cases:
+        tag = f"aq{first}" if args.experiment == "aq" else f"aq{first}_row-mt{second}"
+        path = OUTPUTS / f"vp9_700k_{tag}.webm"
+        path.unlink(missing_ok=True)
+        aq, row_mt = (first, second) if args.experiment == "aq" else (first, second)
+        encode_two_pass(path, aq_mode=aq, row_mt=row_mt)
+        outputs.append(path)
+
+    report = {
+        "test": name,
+        "source": probe(SOURCE),
+        "handbrake_reference": probe(HANDBRAKE),
+        "fixed_parameters": {
+            "video_codec": "libvpx-vp9", "target_video_bitrate": "700k",
+            "passes": 2, "cpu_used": 0, "deadline": "good",
+            "geometry": "720x480 storage, SAR 853:720", "fps": "30000/1001",
+            "color_range": "tv", "audio": "Opus 96k mono",
+            "aq_mode": config["aq_mode"] if args.experiment == "row-mt" else "0,1,2,3",
+            "row_mt": config["row_mt"] if args.experiment == "aq" else "0,1",
+            "only_variable": args.experiment,
+        },
+        "outputs": [probe(p) for p in outputs],
+        "ssim_vs_source": {p.name: ssim(SOURCE, p) for p in [HANDBRAKE, *outputs]},
+        "ssim_vs_handbrake": {p.name: ssim(HANDBRAKE, p) for p in outputs},
+    }
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
