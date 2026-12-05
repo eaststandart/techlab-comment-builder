@@ -4,8 +4,10 @@ discussion_number: 44
 date: 2026-12-05
 timestamp: 1796475650
 published: true
-title: "Робот жучок"
-teacher: "eaststandart"
+title: Робот жучок
+teacher: eaststandart
+tg_personal_id: ["511009121"]
+tg_public_notify: ["-1002555901754_38g"]
 ---
 
 # Комментарий для публикации
@@ -29,12 +31,12 @@ teacher: "eaststandart"
 
 ### Медиафайлы
 
-![IMG_20261205_112117.jpg | photo_01.jpg](2026-12-05-1796475258_discussion_44_eaststandart_photo_01.jpg)
+![IMG_20261205_112117.jpg | photo_01.jpg](2026-12-05-1796475258_discussion_44_eaststandart_photo_01.webp)
 
-![IMG_20261205_113737.jpg | photo_02.jpg](2026-12-05-1796475258_discussion_44_eaststandart_photo_02.jpg)
+![IMG_20261205_113737.jpg | photo_02.jpg](2026-12-05-1796475258_discussion_44_eaststandart_photo_02.webp)
 
 ## 🎥 Видеоматериалы
 
 ### Медиафайлы
 
-![VID_20261205_113626.mp4 | video_01.mp4](2026-12-05-1796475258_discussion_44_eaststandart_video_01.mp4)
+![VID_20261205_113626.mp4 | video_01.mp4](2026-12-05-1796475258_discussion_44_eaststandart_video_01.webm)
