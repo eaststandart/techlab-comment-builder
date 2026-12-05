@@ -1,0 +1,46 @@
+name: Test video compression
+
+on:
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: Experiment to run
+        required: true
+        type: choice
+        options:
+          - aq
+          - row-mt
+  push:
+    branches: [main]
+    paths:
+      - "_actions/test-compress-video/**"
+      - ".github/workflows/test-compress-video.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test VP9 700k parameters
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+      - name: Run experiment
+        env:
+          EXPERIMENT: ${{ inputs.experiment || 'aq' }}
+        run: python3 _actions/test-compress-video/test_compress_video.py --experiment "$EXPERIMENT"
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-compression-${{ inputs.experiment || 'aq' }}
+          path: |
+            _actions/test-compress-video/video/results/*
+            _actions/test-compress-video/video/reports/*
+          if-no-files-found: warn
+          retention-days: 30
