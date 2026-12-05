@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Isolated FFmpeg test matching the HandBrake profile shown in _prepublish screenshots."""
+"""Изолированное сравнение вариантов сжатия на основе media_compressor_video.py."""
 
 from __future__ import annotations
 
@@ -13,17 +13,48 @@ ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "VID_20261205_113626.mp4"
 HANDBRAKE = ROOT / "730633879-0a99069c-7da2-4819-b9fd-8a6b2edf2b5d.webm"
 OLD_FFMPEG = ROOT / "730723247-e7245a14-bdd2-424a-b41e-5683f0d2e278.webm"
-NEW_FFMPEG = ROOT / "test_ffmpeg_handbrake_match.webm"
 REPORT = ROOT / "test_ffmpeg_comparison.json"
-PASSLOG = ROOT / "test_ffmpeg_handbrake_match_passlog"
 
-# HandBrake screenshot profile:
-# storage 720x480, display 853x480 (SAR 853:720), VP9 CQ25,
-# 30 FPS maximum, multi-pass, Slower preset, Decomb, Opus 96k mono.
-VIDEO_FILTER = (
+# Геометрия и аудио из рабочего media_compressor_video.py.
+MODULE_FILTER = (
+    "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',"
+    "scale=trunc(iw/2)*2:trunc(ih/2)*2"
+)
+MODULE_COMMON = [
+    "-vf", MODULE_FILTER,
+    "-pix_fmt", "yuv420p",
+    "-r", "30",
+    "-c:a", "libvorbis",
+    "-b:a", "96k",
+    "-ac", "1",
+    "-strict", "-2",
+    "-deadline", "good",
+    "-cpu-used", "2",
+]
+HB_FILTER = (
     "bwdif=mode=send_frame:parity=auto:deint=interlaced,"
     "scale=720:480:flags=lanczos,setsar=853/720"
 )
+HB_COMMON = [
+    "-vf", HB_FILTER,
+    "-pix_fmt", "yuv420p",
+    "-r", "30000/1001",
+    "-deadline", "good",
+    "-cpu-used", "2",
+    "-c:a", "libopus",
+    "-b:a", "96k",
+    "-ac", "1",
+    "-color_range", "tv",
+]
+
+OUTPUTS = {
+    "module_crf25": ROOT / "test_module_crf25.webm",
+    "module_700k": ROOT / "test_module_700k.webm",
+    "hb_profile_crf25": ROOT / "test_hb_profile_crf25.webm",
+    "hb_2pass_600k": ROOT / "test_hb_2pass_600k.webm",
+    "hb_2pass_700k": ROOT / "test_hb_2pass_700k.webm",
+    "hb_2pass_800k": ROOT / "test_hb_2pass_800k.webm",
+}
 
 
 def run(args: list[str]) -> str:
@@ -45,58 +76,60 @@ def probe(path: Path) -> dict:
         "size_bytes": path.stat().st_size,
         "size_kib": round(path.stat().st_size / 1024, 2),
         "duration_seconds": float(data.get("format", {}).get("duration", 0)),
+        "format_bit_rate": data.get("format", {}).get("bit_rate"),
         "streams": data.get("streams", []),
     }
 
 
-def encode_handbrake_match() -> None:
-    common_video = [
-        "-vf", VIDEO_FILTER,
-        "-pix_fmt", "yuv420p",
-        "-r", "30",
-        "-c:v", "libvpx-vp9",
-        "-crf", "25",
-        "-b:v", "0",
-        "-deadline", "good",
-        # libvpx-vp9 cpu-used 0 is its slowest/highest-effort setting.
-        # This is the closest FFmpeg speed mapping for HandBrake's Slower preset.
-        "-cpu-used", "0",
-        "-auto-alt-ref", "1",
-        "-color_range", "tv",
-    ]
-
-    # First pass is analysis-only. The second pass writes the final WebM.
-    run([
-        "ffmpeg", "-y", "-hide_banner", "-i", str(SOURCE),
-        "-map", "0:v:0",
-        *common_video,
-        "-an",
-        "-pass", "1",
-        "-passlogfile", str(PASSLOG),
-        "-f", "null", os.devnull,
-    ])
-
+def encode_single_pass(output: Path, video_options: list[str], common: list[str]) -> None:
     run([
         "ffmpeg", "-y", "-hide_banner", "-i", str(SOURCE),
         "-map", "0:v:0", "-map", "0:a:0?",
-        *common_video,
-        "-c:a", "libopus",
-        "-b:a", "96k",
-        "-ac", "1",
-        # Audio sample rate is left on Auto, as in the HandBrake profile.
-        "-pass", "2",
-        "-passlogfile", str(PASSLOG),
-        "-f", "webm",
-        str(NEW_FFMPEG),
+        *video_options, *common,
+        str(output),
     ])
 
 
+def encode_two_pass(output: Path, bitrate_k: int) -> None:
+    passlog = ROOT / f"test_passlog_{bitrate_k}k"
+    common_video = [
+        "-vf", HB_FILTER,
+        "-pix_fmt", "yuv420p",
+        "-r", "30000/1001",
+        "-c:v", "libvpx-vp9",
+        "-b:v", f"{bitrate_k}k",
+        "-deadline", "good",
+        "-cpu-used", "2",
+        "-color_range", "tv",
+    ]
+    try:
+        # Первый проход анализирует только видео и не создаёт итоговый файл.
+        run([
+            "ffmpeg", "-y", "-hide_banner", "-i", str(SOURCE),
+            "-map", "0:v:0", *common_video,
+            "-an", "-pass", "1", "-passlogfile", str(passlog),
+            "-f", "null", os.devnull,
+        ])
+        # Второй проход использует статистику первого и создаёт WebM.
+        run([
+            "ffmpeg", "-y", "-hide_banner", "-i", str(SOURCE),
+            "-map", "0:v:0", "-map", "0:a:0?",
+            *common_video,
+            "-c:a", "libopus", "-b:a", "96k", "-ac", "1",
+            "-pass", "2", "-passlogfile", str(passlog),
+            "-f", "webm", str(output),
+        ])
+    finally:
+        for path in ROOT.glob(passlog.name + "*"):
+            path.unlink(missing_ok=True)
+
+
 def ssim(reference: Path, candidate: Path) -> str:
-    # Compare displayed images at 853x480, not the 720x480 storage raster.
     filt = (
-        "[0:v]scale=853:480:flags=lanczos,fps=30,setsar=1,setpts=PTS-STARTPTS[a];"
-        "[1:v]scale=853:480:flags=lanczos,fps=30,setsar=1,setpts=PTS-STARTPTS[b];"
-        "[a][b]ssim"
+        "[0:v]scale=853:480:flags=lanczos,fps=30000/1001,setsar=1,"
+        "setpts=PTS-STARTPTS[a];"
+        "[1:v]scale=853:480:flags=lanczos,fps=30000/1001,setsar=1,"
+        "setpts=PTS-STARTPTS[b];[a][b]ssim"
     )
     output = run([
         "ffmpeg", "-hide_banner", "-i", str(reference), "-i", str(candidate),
@@ -113,41 +146,78 @@ def main() -> None:
         if not path.is_file():
             raise SystemExit(f"Required input is missing: {path}")
 
+    for output in OUTPUTS.values():
+        output.unlink(missing_ok=True)
+
     try:
-        encode_handbrake_match()
-        files = [SOURCE, HANDBRAKE, OLD_FFMPEG, NEW_FFMPEG]
+        # Контрольные варианты: точная логика двух режимов рабочего модуля.
+        encode_single_pass(
+            OUTPUTS["module_crf25"],
+            ["-c:v", "libvpx-vp9", "-crf", "25", "-b:v", "0"],
+            MODULE_COMMON,
+        )
+        encode_single_pass(
+            OUTPUTS["module_700k"],
+            ["-c:v", "libvpx-vp9", "-b:v", "700k"],
+            MODULE_COMMON,
+        )
+
+        # Те же CQ-настройки, но с геометрией и аудио HandBrake.
+        encode_single_pass(
+            OUTPUTS["hb_profile_crf25"],
+            ["-c:v", "libvpx-vp9", "-crf", "25", "-b:v", "0"],
+            HB_COMMON,
+        )
+
+        # Несколько двухпроходных тестов с разными целевыми битрейтами.
+        for bitrate in (600, 700, 800):
+            encode_two_pass(OUTPUTS[f"hb_2pass_{bitrate}k"], bitrate)
+
+        generated = list(OUTPUTS.values())
+        module_winner = min(
+            (OUTPUTS["module_crf25"], OUTPUTS["module_700k"]),
+            key=lambda path: path.stat().st_size,
+        )
         report = {
-            "test": "isolated_ffmpeg_handbrake_profile_match",
-            "settings": {
-                "video_codec": "libvpx-vp9",
-                "quality_mode": "constant_quality",
-                "crf_cq": 25,
-                "multipass": True,
+            "test": "isolated_module_baseline_and_vp9_multipass_bitrate_sweep",
+            "source": probe(SOURCE),
+            "module_logic": {
+                "geometry": "maximum side 854, even dimensions",
+                "fps": "30",
+                "audio": "Vorbis 96k mono",
+                "video_modes": ["VP9 CRF 25 with -b:v 0", "VP9 target bitrate 700k"],
                 "deadline": "good",
-                "cpu_used": 0,
-                "handbrake_preset_equivalent": "Slower (closest FFmpeg mapping; not a byte-for-byte preset mapping)",
-                "storage_size": "720x480",
-                "display_size": "853x480",
-                "sample_aspect_ratio": "853:720",
-                "fps": "30 maximum (source is 30 FPS)",
-                "decomb": "bwdif, interlaced frames only (FFmpeg approximation)",
-                "pixel_format": "yuv420p",
-                "color_range": "limited/tv",
-                "audio_codec": "libopus",
-                "audio_bitrate": "96k",
-                "audio_channels": 1,
-                "audio_sample_rate": "auto",
+                "cpu_used": 2,
+                "selection": "smaller output of CRF25 and 700k",
             },
-            "files": [probe(path) for path in files],
+            "test_variants": {
+                "module_crf25": "Exact CRF mode copied from the working module.",
+                "module_700k": "Exact 700k mode copied from the working module.",
+                "hb_profile_crf25": "CQ25 with HandBrake storage geometry, SAR, fps and Opus audio.",
+                "hb_2pass_600k": "Two-pass VP9 target bitrate 600k with HandBrake geometry/audio.",
+                "hb_2pass_700k": "Two-pass VP9 target bitrate 700k with HandBrake geometry/audio.",
+                "hb_2pass_800k": "Two-pass VP9 target bitrate 800k with HandBrake geometry/audio.",
+            },
+            "handbrake_reference": probe(HANDBRAKE),
+            "previous_ffmpeg_reference": probe(OLD_FFMPEG),
+            "module_control_winner": probe(module_winner),
+            "outputs": [probe(path) for path in generated],
             "ssim_vs_source": {
                 path.name: ssim(SOURCE, path)
-                for path in (HANDBRAKE, OLD_FFMPEG, NEW_FFMPEG)
+                for path in [HANDBRAKE, OLD_FFMPEG, *generated]
+            },
+            "ssim_vs_handbrake": {
+                path.name: ssim(HANDBRAKE, path)
+                for path in generated
             },
         }
-        REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        REPORT.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
         print(json.dumps(report, ensure_ascii=False, indent=2))
     finally:
-        for path in ROOT.glob(PASSLOG.name + "*"):
+        for path in ROOT.glob("test_passlog_*"):
             path.unlink(missing_ok=True)
 
 
