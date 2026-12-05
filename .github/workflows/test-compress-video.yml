@@ -13,6 +13,7 @@ on:
           - module-700k
           - controlled-700k
           - module-geometry-700k
+          - audio-codec
   push:
     branches: [main]
     paths:
