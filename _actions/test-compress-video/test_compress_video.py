@@ -111,9 +111,38 @@ def encode_module_700k(output: Path) -> None:
     run(command)
 
 
+def encode_module_geometry(output: Path, *, tuned: bool) -> None:
+    """Сравнивает два VP9 700k профиля на геометрии рабочего модуля."""
+    geo = [
+        "-vf", "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',scale=trunc(iw/2)*2:trunc(ih/2)*2",
+        "-pix_fmt", "yuv420p", "-r", "30",
+        "-c:a", "libvorbis", "-b:a", "96k", "-ac", "1", "-strict", "-2",
+        "-deadline", "good",
+    ]
+    video = ["-c:v", "libvpx-vp9", "-b:v", "700k"]
+    if not tuned:
+        run(["ffmpeg", "-y", "-i", str(SOURCE), *video, *geo, "-cpu-used", "2", str(output)])
+        return
+
+    passlog = OUTPUTS / f".passlog-{output.stem}"
+    base = ["ffmpeg", "-y", "-i", str(SOURCE), "-an", *video,
+            "-vf", geo[1], "-pix_fmt", "yuv420p", "-r", "30",
+            "-deadline", "good", "-cpu-used", "0", "-aq-mode", "2", "-row-mt", "0"]
+    try:
+        run([*base, "-pass", "1", "-passlogfile", str(passlog), "-f", "null", os.devnull])
+        run(["ffmpeg", "-y", "-i", str(SOURCE), *video,
+             "-vf", geo[1], "-pix_fmt", "yuv420p", "-r", "30",
+             "-deadline", "good", "-cpu-used", "0", "-aq-mode", "2", "-row-mt", "0",
+             "-pass", "2", "-passlogfile", str(passlog),
+             "-c:a", "libvorbis", "-b:a", "96k", "-ac", "1", "-strict", "-2", str(output)])
+    finally:
+        for p in OUTPUTS.glob(passlog.name + "*"):
+            p.unlink(missing_ok=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--experiment", choices=("aq", "row-mt", "module-700k", "controlled-700k"), required=True)
+    parser.add_argument("--experiment", choices=("aq", "row-mt", "module-700k", "controlled-700k", "module-geometry-700k"), required=True)
     args = parser.parse_args()
     for binary in ("ffmpeg", "ffprobe"):
         if not shutil.which(binary):
@@ -124,7 +153,26 @@ def main() -> None:
     OUTPUTS.mkdir(parents=True, exist_ok=True)
     REPORTS.mkdir(parents=True, exist_ok=True)
 
-    if args.experiment == "module-700k":
+    if args.experiment == "module-geometry-700k":
+        one_pass = OUTPUTS / "vp9_700k_module_geometry_one_pass.webm"
+        tuned = OUTPUTS / "vp9_700k_module_geometry_two_pass_aq2.webm"
+        report_path = REPORTS / "video_700k_module_geometry_comparison.json"
+        for output in (one_pass, tuned):
+            output.unlink(missing_ok=True)
+        encode_module_geometry(one_pass, tuned=False)
+        encode_module_geometry(tuned, tuned=True)
+        outputs = [one_pass, tuned]
+        fixed_parameters = {
+            "common_output_geometry": "same scaling expression as media_compressor_video.py; long side 854, even dimensions",
+            "common_fps": "30",
+            "common_pixel_format": "yuv420p",
+            "common_audio": "Vorbis 96k mono",
+            "common_video": "VP9 700k, deadline good",
+            "one_pass": {"passes": 1, "cpu_used": 2, "aq_mode": "default", "row_mt": "default"},
+            "two_pass": {"passes": 2, "cpu_used": 0, "aq_mode": 2, "row_mt": 0},
+        }
+        name = "vp9_700k_module_geometry_one_pass_vs_two_pass_aq2"
+    elif args.experiment == "module-700k":
         output = OUTPUTS / "vp9_700k_media_compressor_module.webm"
         report_path = REPORTS / "video_700k_media_compressor_module.json"
         output.unlink(missing_ok=True)
