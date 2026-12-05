@@ -1,0 +1,43 @@
+name: Prepublish VP9 700k AQ comparison
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "_prepublish/test_video_700k_aq.py"
+      - "_prepublish/VID_20261205_113626.mp4"
+      - "_prepublish/730633879-0a99069c-7da2-4819-b9fd-8a6b2edf2b5d.webm"
+      - ".github/workflows/prepublish-video-700k-aq.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compare-aq:
+    name: Compare VP9 700k AQ modes
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+
+      - name: Run isolated 700k AQ comparison
+        run: python3 _prepublish/test_video_700k_aq.py
+
+      - name: Publish comparison results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prepublish-vp9-700k-aq-comparison
+          path: |
+            _prepublish/test_700k_aq*.webm
+            _prepublish/test_video_700k_aq.json
+          if-no-files-found: warn
+          retention-days: 14
