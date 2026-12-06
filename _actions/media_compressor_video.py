@@ -147,7 +147,12 @@ def compress_video_to_webm(source_path, target_path):
             cmd_crf_pass2 = cmd_crf_video + [
                 "-pass", "2",
                 "-passlogfile", tmp_crf_passlog,
-            ] + geo_audio_opts[2:] + [tmp_crf_path]
+                "-c:a", "libvorbis",
+                "-b:a", "96k",
+                "-ac", "1",
+                "-strict", "-2",
+                "-y", tmp_crf_path
+            ]
             subprocess.run(cmd_crf_pass2, check=True, capture_output=True)
         finally:
             for temp_file in glob.glob(f"{tmp_crf_passlog}*"):
@@ -246,6 +251,7 @@ def compress_video_to_webm(source_path, target_path):
         for temp_file in (tmp_crf_path, tmp_aq2_path):
             if os.path.exists(temp_file):
                 os.remove(temp_file)
-        for temp_file in glob.glob(f"{tmp_aq2_passlog}*"):
-            if os.path.isfile(temp_file):
-                os.remove(temp_file)
+        for passlog in (tmp_aq2_passlog, tmp_crf_passlog):
+            for temp_file in glob.glob(f"{passlog}*"):
+                if os.path.isfile(temp_file):
+                    os.remove(temp_file)
