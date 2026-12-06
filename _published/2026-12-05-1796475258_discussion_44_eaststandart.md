@@ -26,7 +26,7 @@ resource: "https://github.com/eaststandart/eaststandart.github.io/discussions/44
 
 ### Подвал комментария
 
-Моменты как юный инженер создавал свою первую работу (добавить ссылку на дискусию Инженерные занятия) 👈
+Моменты как юный инженер создавал свою первую работу [добавить ссылку на дискусию Инженерные занятия] 👈
 Проект: #13
 
 ## 📸 Фотоматериалы
@@ -34,7 +34,6 @@ resource: "https://github.com/eaststandart/eaststandart.github.io/discussions/44
 ### Медиафайлы
 
 ![2026-12-05-1796475708_photo.webp|200](https://github.com/user-attachments/assets/5d42bcf7-8eee-42e2-ab6f-9bacd7742f07)
-
 ![2026-12-05-1796475709_photo.webp|200](https://github.com/user-attachments/assets/ae8a674a-505f-4cfc-8d0c-5ae40a3e2542)
 
 ## 🎥 Видеоматериалы
