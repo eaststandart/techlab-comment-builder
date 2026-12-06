@@ -8,12 +8,18 @@ on:
         required: true
         type: choice
         options:
+          - crf25-source
           - aq
           - row-mt
           - module-700k
           - controlled-700k
           - module-geometry-700k
           - audio-codec
+          - handbrake-json
+          - crf25-two-pass
+          - four-modes
+          - eight-modes
+          - eight-modes-vid
   push:
     branches: [main]
     paths:
@@ -25,7 +31,7 @@ permissions:
 
 jobs:
   test:
-    name: Test VP9 700k parameters
+    name: Test video compression
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -36,13 +42,28 @@ jobs:
           sudo apt-get install --yes ffmpeg
       - name: Run experiment
         env:
-          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'module-geometry-700k') || 'aq' }}
-        run: python3 _actions/test-compress-video/test_compress_video.py --experiment "$EXPERIMENT"
+          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes-vid]') && 'eight-modes-vid') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes-vid]') && 'eight-modes-vid') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes]') && 'eight-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[four-modes]') && 'four-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[crf25-two-pass]') && 'crf25-two-pass') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[handbrake-json]') && 'handbrake-json') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'crf25-source') || 'aq' }}
+        run: |
+          if [ "$EXPERIMENT" = "eight-modes-vid" ]; then
+            python3 _actions/test-compress-video/test_eight_modes_vid.py
+          elif [ "$EXPERIMENT" = "eight-modes" ]; then
+            python3 _actions/test-compress-video/test_eight_modes.py
+          elif [ "$EXPERIMENT" = "four-modes" ]; then
+            python3 _actions/test-compress-video/test_four_modes.py
+          elif [ "$EXPERIMENT" = "crf25-two-pass" ]; then
+            python3 _actions/test-compress-video/test_crf25_two_pass.py
+          elif [ "$EXPERIMENT" = "handbrake-json" ]; then
+            python3 _actions/test-compress-video/test_handbrake_json.py
+          elif [ "$EXPERIMENT" = "crf25-source" ]; then
+            python3 _actions/test-compress-video/test_crf25_source.py
+          else
+            python3 _actions/test-compress-video/test_compress_video.py --experiment "$EXPERIMENT"
+          fi
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: video-compression-${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'module-geometry-700k') || 'aq' }}
+          name: video-compression-${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes]') && 'eight-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[four-modes]') && 'four-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[crf25-two-pass]') && 'crf25-two-pass') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[handbrake-json]') && 'handbrake-json') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'module-geometry-700k') || 'aq' }}
           path: |
             _actions/test-compress-video/video/results/*
             _actions/test-compress-video/video/reports/*
