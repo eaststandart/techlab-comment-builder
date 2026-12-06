@@ -1,0 +1,78 @@
+{
+  "source_files": [
+    "CRF25/handybrake_original.mp4",
+    "700k/VID_20261205_113626.mp4",
+    "CRF25/video_32s.mp4"
+  ],
+  "geometries": {
+    "854x480_current": {
+      "filter": "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',scale=trunc(iw/2)*2:trunc(ih/2)*2",
+      "description": "Текущая геометрия рабочего модуля: длинная сторона 854, чётные размеры"
+    }
+  },
+  "modes": {
+    "crf25_single": {
+      "label": "CRF 25, один проход (контрольный)",
+      "video_options": [
+        "-crf",
+        "25",
+        "-b:v",
+        "0",
+        "-deadline",
+        "good",
+        "-cpu-used",
+        "2"
+      ],
+      "passes": 1
+    },
+    "crf25_two_pass": {
+      "label": "CRF 25, два прохода",
+      "video_options": [
+        "-crf",
+        "25",
+        "-b:v",
+        "0",
+        "-deadline",
+        "good",
+        "-cpu-used",
+        "2"
+      ],
+      "passes": 2
+    },
+    "700k_single": {
+      "label": "700k, один проход (контрольный)",
+      "video_options": [
+        "-b:v",
+        "700k",
+        "-deadline",
+        "good",
+        "-cpu-used",
+        "2"
+      ],
+      "passes": 1
+    },
+    "700k_aq2_two_pass": {
+      "label": "700k AQ2, два прохода",
+      "video_options": [
+        "-b:v",
+        "700k",
+        "-deadline",
+        "good",
+        "-cpu-used",
+        "0",
+        "-aq-mode",
+        "2",
+        "-row-mt",
+        "0"
+      ],
+      "passes": 2
+    }
+  },
+  "output": {
+    "pixel_format": "yuv420p",
+    "fps": "30",
+    "audio_codec": "libvorbis",
+    "audio_bitrate": "96k",
+    "audio_channels": 1
+  }
+}
