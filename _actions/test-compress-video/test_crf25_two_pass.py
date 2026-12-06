@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Compare current single-pass CRF 25 with two-pass CRF 25 using identical settings."""
+# Dedicated workflow trigger: [crf25-two-pass]
 
 from __future__ import annotations
 
