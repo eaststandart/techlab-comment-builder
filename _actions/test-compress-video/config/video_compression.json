@@ -1,7 +1,7 @@
 {
   "source_files": [
-    "CRF25/handybrake_original.mp4",
-    "700k/VID_20261205_113626.mp4",
+    "CRF25/video_14s.mp4",
+    "700k/video_2s.mp4",
     "CRF25/video_32s.mp4"
   ],
   "geometries": {
@@ -13,58 +13,22 @@
   "modes": {
     "crf25_single": {
       "label": "CRF 25, один проход (контрольный)",
-      "video_options": [
-        "-crf",
-        "25",
-        "-b:v",
-        "0",
-        "-deadline",
-        "good",
-        "-cpu-used",
-        "2"
-      ],
+      "video_options": ["-crf", "25", "-b:v", "0", "-deadline", "good", "-cpu-used", "2"],
       "passes": 1
     },
     "crf25_two_pass": {
       "label": "CRF 25, два прохода",
-      "video_options": [
-        "-crf",
-        "25",
-        "-b:v",
-        "0",
-        "-deadline",
-        "good",
-        "-cpu-used",
-        "2"
-      ],
+      "video_options": ["-crf", "25", "-b:v", "0", "-deadline", "good", "-cpu-used", "2"],
       "passes": 2
     },
     "700k_single": {
       "label": "700k, один проход (контрольный)",
-      "video_options": [
-        "-b:v",
-        "700k",
-        "-deadline",
-        "good",
-        "-cpu-used",
-        "2"
-      ],
+      "video_options": ["-b:v", "700k", "-deadline", "good", "-cpu-used", "2"],
       "passes": 1
     },
     "700k_aq2_two_pass": {
       "label": "700k AQ2, два прохода",
-      "video_options": [
-        "-b:v",
-        "700k",
-        "-deadline",
-        "good",
-        "-cpu-used",
-        "0",
-        "-aq-mode",
-        "2",
-        "-row-mt",
-        "0"
-      ],
+      "video_options": ["-b:v", "700k", "-deadline", "good", "-cpu-used", "0", "-aq-mode", "2", "-row-mt", "0"],
       "passes": 2
     }
   },

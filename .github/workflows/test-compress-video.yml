@@ -9,11 +9,6 @@ on:
         type: choice
         options:
           - universal
-  push:
-    branches: [main]
-    paths:
-      - "_actions/test-compress-video/**"
-      - ".github/workflows/test-compress-video.yml"
 
 permissions:
   contents: read
