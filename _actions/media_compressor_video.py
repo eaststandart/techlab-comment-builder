@@ -200,8 +200,8 @@ def compress_video_to_webm(source_path, target_path):
         _print_mode_result("Режим битрейта (700 kbps, AQ2)", size_aq2)
 
         candidates = (
-            (size_crf, tmp_crf_path, "CRF 25, два прохода"),
-            (size_aq2, tmp_aq2_path, "700 kbps AQ2, два прохода"),
+            (size_crf, tmp_crf_path, "CRF 25"),
+            (size_aq2, tmp_aq2_path, "700 kbps AQ2"),
         )
         winner_size, winner, winner_label = min(candidates, key=lambda item: item[0])
 
