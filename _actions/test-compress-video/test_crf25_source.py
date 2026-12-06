@@ -69,7 +69,7 @@ def encode_crf25(output: Path) -> None:
 
 def encode_700k(output: Path) -> None:
     geo_audio_opts = [
-        "-vf", "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',scale=trunc(iw/2)*2:trunc(ih/2)*2",
+        "-vf", "scale=720:480:flags=lanczos,setsar=853/720",
         "-pix_fmt", "yuv420p", "-r", "30",
         "-c:a", "libvorbis", "-b:a", "96k", "-ac", "1", "-strict", "-2",
         "-deadline", "good", "-cpu-used", "2", "-y",
