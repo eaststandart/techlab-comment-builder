@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - crf25-source
           - aq
           - row-mt
           - module-700k
@@ -25,7 +26,7 @@ permissions:
 
 jobs:
   test:
-    name: Test VP9 700k parameters
+    name: Test video compression
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -37,7 +38,12 @@ jobs:
       - name: Run experiment
         env:
           EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'module-geometry-700k') || 'aq' }}
-        run: python3 _actions/test-compress-video/test_compress_video.py --experiment "$EXPERIMENT"
+        run: |
+          if [ "$EXPERIMENT" = "crf25-source" ]; then
+            python3 _actions/test-compress-video/test_crf25_source.py
+          else
+            python3 _actions/test-compress-video/test_compress_video.py --experiment "$EXPERIMENT"
+          fi
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
