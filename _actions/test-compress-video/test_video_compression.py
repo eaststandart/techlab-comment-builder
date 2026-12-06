@@ -141,8 +141,8 @@ def main() -> None:
         "test": "configurable_multi_source_video_compression",
         "configuration": config,
         "results_by_source": results,
-        "production_module_modified": True,
-        "note": "The production module is tested separately; this script performs isolated encodes from the explicit JSON configuration.",
+        "production_module_modified": False,
+        "note": "The production module is not imported or modified; this script performs isolated encodes from the explicit JSON configuration.",
     }
     report_path = REPORTS / "video_compression_comparison.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
