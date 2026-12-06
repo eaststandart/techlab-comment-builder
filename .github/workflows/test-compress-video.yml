@@ -37,7 +37,7 @@ jobs:
           sudo apt-get install --yes ffmpeg
       - name: Run experiment
         env:
-          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'module-geometry-700k') || 'aq' }}
+          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'crf25-source') || 'aq' }}
         run: |
           if [ "$EXPERIMENT" = "crf25-source" ]; then
             python3 _actions/test-compress-video/test_crf25_source.py
