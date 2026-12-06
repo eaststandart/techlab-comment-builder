@@ -20,6 +20,7 @@ on:
           - four-modes
           - eight-modes
           - eight-modes-vid
+          - eight-modes-32s
   push:
     branches: [main]
     paths:
@@ -42,9 +43,11 @@ jobs:
           sudo apt-get install --yes ffmpeg
       - name: Run experiment
         env:
-          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes-vid]') && 'eight-modes-vid') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes-vid]') && 'eight-modes-vid') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes]') && 'eight-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[four-modes]') && 'four-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[crf25-two-pass]') && 'crf25-two-pass') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[handbrake-json]') && 'handbrake-json') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'crf25-source') || 'aq' }}
+          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes-32s]') && 'eight-modes-32s') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes-vid]') && 'eight-modes-vid') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes]') && 'eight-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[four-modes]') && 'four-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[crf25-two-pass]') && 'crf25-two-pass') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[handbrake-json]') && 'handbrake-json') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'crf25-source') || 'aq' }}
         run: |
-          if [ "$EXPERIMENT" = "eight-modes-vid" ]; then
+          if [ "$EXPERIMENT" = "eight-modes-32s" ]; then
+            python3 _actions/test-compress-video/test_eight_modes_32s.py
+          elif [ "$EXPERIMENT" = "eight-modes-vid" ]; then
             python3 _actions/test-compress-video/test_eight_modes_vid.py
           elif [ "$EXPERIMENT" = "eight-modes" ]; then
             python3 _actions/test-compress-video/test_eight_modes.py
@@ -63,7 +66,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: video-compression-${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes]') && 'eight-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[four-modes]') && 'four-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[crf25-two-pass]') && 'crf25-two-pass') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[handbrake-json]') && 'handbrake-json') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'module-geometry-700k') || 'aq' }}
+          name: video-compression-${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes-32s]') && 'eight-modes-32s') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes]') && 'eight-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[four-modes]') && 'four-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[crf25-two-pass]') && 'crf25-two-pass') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[handbrake-json]') && 'handbrake-json') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'module-geometry-700k') || 'aq' }}
           path: |
             _actions/test-compress-video/video/results/*
             _actions/test-compress-video/video/reports/*
