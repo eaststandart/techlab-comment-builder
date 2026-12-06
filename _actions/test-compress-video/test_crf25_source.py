@@ -80,32 +80,6 @@ def encode_700k(output: Path) -> None:
     ])
 
 
-def encode_700k_aq2(output: Path) -> None:
-    passlog = OUTPUTS / ".passlog-crf25-source-aq2"
-    video_opts = [
-        "-vf", "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',scale=trunc(iw/2)*2:trunc(ih/2)*2",
-        "-pix_fmt", "yuv420p", "-r", "30",
-    ]
-    encoder_opts = [
-        "-c:v", "libvpx-vp9", "-b:v", "700k", "-deadline", "good",
-        "-cpu-used", "0", "-aq-mode", "2", "-row-mt", "0",
-    ]
-    try:
-        run([
-            "ffmpeg", "-i", str(SOURCE), *encoder_opts, *video_opts,
-            "-pass", "1", "-passlogfile", str(passlog),
-            "-an", "-f", "null", "-y", os.devnull
-        ])
-        run([
-            "ffmpeg", "-i", str(SOURCE), *encoder_opts, *video_opts,
-            "-c:a", "libvorbis", "-b:a", "96k", "-ac", "1", "-strict", "-2",
-            "-pass", "2", "-passlogfile", str(passlog), "-y", str(output)
-        ])
-    finally:
-        for path in OUTPUTS.glob(passlog.name + "*"):
-            path.unlink(missing_ok=True)
-
-
 def main() -> None:
     for binary in ("ffmpeg", "ffprobe"):
         if not shutil.which(binary):
@@ -120,14 +94,12 @@ def main() -> None:
     generated = {
         "CRF25_test": OUTPUTS / "crf25_source_test_crf25.webm",
         "700k_test": OUTPUTS / "crf25_source_test_700k.webm",
-        "700k_AQ2_test": OUTPUTS / "crf25_source_test_700k_aq2.webm",
     }
     for path in generated.values():
         path.unlink(missing_ok=True)
 
     encode_crf25(generated["CRF25_test"])
     encode_700k(generated["700k_test"])
-    encode_700k_aq2(generated["700k_AQ2_test"])
 
     preset = json.loads(HANDBRAKE_PRESET.read_text(encoding="utf-8"))["PresetList"][0]
     preset_summary = {
@@ -160,7 +132,6 @@ def main() -> None:
         "encoding_modes": {
             "CRF25_test": "Exact cmd_crf branch from media_compressor_video.py",
             "700k_test": "Exact cmd_bit branch from media_compressor_video.py",
-            "700k_AQ2_test": "Exact two-pass AQ2 branch from media_compressor_video.py",
         },
         "note": "The HandBrake JSON is recorded as preset metadata; the three new encodes reproduce the three FFmpeg modes in the working module. The production module is not imported or modified.",
     }
