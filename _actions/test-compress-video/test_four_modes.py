@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Сравнение четырёх режимов из media_compressor_video.py на одном исходнике."""
+# Workflow trigger: [four-modes]
 
 from __future__ import annotations
 
