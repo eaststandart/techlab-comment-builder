@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -137,12 +138,42 @@ def main() -> None:
                 print(f"{output.name}: {item['size_bytes']} bytes | {item['ssim_vs_source']}", flush=True)
         results[source_key] = source_report
 
+    production_source = OUTPUTS / "production_module_source.mp4"
+    production_output = OUTPUTS / "production_module_check.webm"
+    shutil.copy2(sources[0], production_source)
+    production_output.unlink(missing_ok=True)
+    module_path = HERE.parent / "media_compressor_video.py"
+    spec = importlib.util.spec_from_file_location("media_compressor_video", module_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Cannot load production module: {module_path}")
+    production_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(production_module)
+    try:
+        production_result = production_module.compress_video_to_webm(
+            str(production_source), str(production_output)
+        )
+        if production_result is not True or not production_output.is_file():
+            raise RuntimeError(
+                f"Production module check failed: result={production_result!r}"
+            )
+        production_check = {
+            "source": sources[0].name,
+            "result": production_result,
+            **probe(production_output),
+        }
+    finally:
+        production_source.unlink(missing_ok=True)
+        for temporary in OUTPUTS.glob("tmp_*"):
+            if temporary.is_file():
+                temporary.unlink(missing_ok=True)
+
     report = {
         "test": "configurable_multi_source_video_compression",
         "configuration": config,
         "results_by_source": results,
+        "production_module_check": production_check,
         "production_module_modified": False,
-        "note": "The production module is not imported or modified; this script performs isolated encodes from the explicit JSON configuration.",
+        "note": "The production module is imported and exercised once on the first configured source; comparison variants are encoded independently from JSON.",
     }
     report_path = REPORTS / "video_compression_comparison.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
