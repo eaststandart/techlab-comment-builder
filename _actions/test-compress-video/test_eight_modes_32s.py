@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Сравнение четырёх режимов кодирования при двух вариантах геометрии на video_32s.mp4."""
-# Workflow trigger: [eight-modes]
+# Workflow trigger: [eight-modes-32s]
 
 from __future__ import annotations
 
