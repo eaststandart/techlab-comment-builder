@@ -138,6 +138,7 @@ def main() -> None:
             "single_pass": probe(single),
             "two_pass": probe(double),
         },
+        "ssim_method": "Both videos normalized to 854x480, SAR 1:1, yuv420p and 30 fps before SSIM comparison",
         "comparison": {
             "two_pass_size_difference_bytes": double_size - single_size,
             "two_pass_size_difference_percent": round((double_size / single_size - 1) * 100, 2),
