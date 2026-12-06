@@ -79,9 +79,9 @@ def compress_video_to_webm(source_path, target_path):
     is_webm = os.path.splitext(filename)[1].lower() == ".webm"
 
     tmp_crf_path = os.path.join(base_dir, "tmp_quality_crf.webm")
-    tmp_bit_path = os.path.join(base_dir, "tmp_bitrate_700k.webm")
     tmp_aq2_path = os.path.join(base_dir, "tmp_bitrate_700k_aq2.webm")
     tmp_aq2_passlog = os.path.join(base_dir, "tmp_bitrate_700k_aq2_passlog")
+    tmp_crf_passlog = os.path.join(base_dir, "tmp_quality_crf_passlog")
 
     geo_video_opts = [
         "-vf", "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',scale=trunc(iw/2)*2:trunc(ih/2)*2",
@@ -119,24 +119,40 @@ def compress_video_to_webm(source_path, target_path):
         source_size = os.path.getsize(source_path)
         print(f"[media_compressor_video] Файл: {filename} ({source_size} байт).")
 
-        for temp_file in (tmp_crf_path, tmp_bit_path, tmp_aq2_path):
+        for temp_file in (tmp_crf_path, tmp_aq2_path):
             if os.path.exists(temp_file):
                 os.remove(temp_file)
-        for temp_file in glob.glob(f"{tmp_aq2_passlog}*"):
-            if os.path.isfile(temp_file):
-                os.remove(temp_file)
+        for passlog in (tmp_aq2_passlog, tmp_crf_passlog):
+            for temp_file in glob.glob(f"{passlog}*"):
+                if os.path.isfile(temp_file):
+                    os.remove(temp_file)
 
-        cmd_crf = [
+        cmd_crf_video = [
             "ffmpeg", "-i", source_path,
             "-c:v", "libvpx-vp9", "-crf", "25", "-b:v", "0"
-        ] + geo_audio_opts + [tmp_crf_path]
-        subprocess.run(cmd_crf, check=True, capture_output=True)
+        ] + geo_video_opts + [
+            "-deadline", "good",
+            "-cpu-used", "2",
+        ]
+        try:
+            cmd_crf_pass1 = cmd_crf_video + [
+                "-pass", "1",
+                "-passlogfile", tmp_crf_passlog,
+                "-an",
+                "-f", "null",
+                "-y", os.devnull
+            ]
+            subprocess.run(cmd_crf_pass1, check=True, capture_output=True)
 
-        cmd_bit = [
-            "ffmpeg", "-i", source_path,
-            "-c:v", "libvpx-vp9", "-b:v", "700k"
-        ] + geo_audio_opts + [tmp_bit_path]
-        subprocess.run(cmd_bit, check=True, capture_output=True)
+            cmd_crf_pass2 = cmd_crf_video + [
+                "-pass", "2",
+                "-passlogfile", tmp_crf_passlog,
+            ] + geo_audio_opts[2:] + [tmp_crf_path]
+            subprocess.run(cmd_crf_pass2, check=True, capture_output=True)
+        finally:
+            for temp_file in glob.glob(f"{tmp_crf_passlog}*"):
+                if os.path.isfile(temp_file):
+                    os.remove(temp_file)
 
         cmd_aq2_pass1 = [
             "ffmpeg", "-i", source_path,
@@ -173,17 +189,14 @@ def compress_video_to_webm(source_path, target_path):
         subprocess.run(cmd_aq2_pass2, check=True, capture_output=True)
 
         size_crf = os.path.getsize(tmp_crf_path) if os.path.exists(tmp_crf_path) else float("inf")
-        size_bit = os.path.getsize(tmp_bit_path) if os.path.exists(tmp_bit_path) else float("inf")
         size_aq2 = os.path.getsize(tmp_aq2_path) if os.path.exists(tmp_aq2_path) else float("inf")
 
         _print_mode_result("Режим качества (CRF 25)", size_crf)
-        _print_mode_result("Режим битрейта (700 kbps)", size_bit)
         _print_mode_result("Режим битрейта (700 kbps, AQ2)", size_aq2)
 
         candidates = (
-            (size_crf, tmp_crf_path, "CRF 25"),
-            (size_bit, tmp_bit_path, "700 kbps"),
-            (size_aq2, tmp_aq2_path, "700 kbps AQ2"),
+            (size_crf, tmp_crf_path, "CRF 25, два прохода"),
+            (size_aq2, tmp_aq2_path, "700 kbps AQ2, два прохода"),
         )
         winner_size, winner, winner_label = min(candidates, key=lambda item: item[0])
 
@@ -195,7 +208,7 @@ def compress_video_to_webm(source_path, target_path):
         print(f"[media_compressor_video] Выбран режим {winner_label} ({result_text}).")
 
         os.replace(winner, target_path)
-        for temp_file in (tmp_crf_path, tmp_bit_path, tmp_aq2_path):
+        for temp_file in (tmp_crf_path, tmp_aq2_path):
             if os.path.exists(temp_file):
                 os.remove(temp_file)
 
@@ -230,7 +243,7 @@ def compress_video_to_webm(source_path, target_path):
         return f"RETRY|{filename}|{reason}"
 
     finally:
-        for temp_file in (tmp_crf_path, tmp_bit_path, tmp_aq2_path):
+        for temp_file in (tmp_crf_path, tmp_aq2_path):
             if os.path.exists(temp_file):
                 os.remove(temp_file)
         for temp_file in glob.glob(f"{tmp_aq2_passlog}*"):
