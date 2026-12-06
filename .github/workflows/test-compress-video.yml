@@ -15,6 +15,7 @@ on:
           - controlled-700k
           - module-geometry-700k
           - audio-codec
+          - handbrake-json
   push:
     branches: [main]
     paths:
@@ -37,9 +38,11 @@ jobs:
           sudo apt-get install --yes ffmpeg
       - name: Run experiment
         env:
-          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'crf25-source') || 'aq' }}
+          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[handbrake-json]') && 'handbrake-json') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'crf25-source') || 'aq' }}
         run: |
-          if [ "$EXPERIMENT" = "crf25-source" ]; then
+          if [ "$EXPERIMENT" = "handbrake-json" ]; then
+            python3 _actions/test-compress-video/test_handbrake_json.py
+          elif [ "$EXPERIMENT" = "crf25-source" ]; then
             python3 _actions/test-compress-video/test_crf25_source.py
           else
             python3 _actions/test-compress-video/test_compress_video.py --experiment "$EXPERIMENT"
@@ -48,7 +51,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: video-compression-${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'module-geometry-700k') || 'aq' }}
+          name: video-compression-${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[handbrake-json]') && 'handbrake-json') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'module-geometry-700k') || 'aq' }}
           path: |
             _actions/test-compress-video/video/results/*
             _actions/test-compress-video/video/reports/*
