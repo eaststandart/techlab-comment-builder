@@ -40,17 +40,25 @@ def probe(path: Path) -> dict:
 
 
 def ssim(reference: Path, candidate: Path) -> str:
-    filt = (
-        "[0:v]scale=854:480:force_original_aspect_ratio=decrease:flags=lanczos,"
-        "scale=trunc(iw/2)*2:trunc(ih/2)*2,fps=30,setsar=1,setpts=PTS-STARTPTS[a];"
-        "[1:v]scale=854:480:force_original_aspect_ratio=decrease:flags=lanczos,"
-        "scale=trunc(iw/2)*2:trunc(ih/2)*2,fps=30,setsar=1,setpts=PTS-STARTPTS[b];"
-        "[a][b]ssim"
+    # Normalize both inputs to exactly the same geometry and pixel format.
+    # force_original_aspect_ratio=decrease can produce different rounded sizes
+    # (for example 852x480 vs 854x480), which makes the SSIM filter fail.
+    normalize = (
+        "scale=854:480:flags=lanczos,setsar=1,format=yuv420p,"
+        "fps=30,setpts=PTS-STARTPTS"
     )
-    output = run([
-        "ffmpeg", "-hide_banner", "-i", str(reference), "-i", str(candidate),
+    filt = f"[0:v]{normalize}[a];[1:v]{normalize}[b];[a][b]ssim"
+    result = subprocess.run([
+        "ffmpeg", "-hide_banner", "-filter_complex_threads", "1",
+        "-i", str(reference), "-i", str(candidate),
         "-filter_complex", filt, "-an", "-f", "null", "-",
-    ])
+    ], text=True, capture_output=True)
+    output = result.stdout + "\\n" + result.stderr
+    if result.returncode:
+        raise RuntimeError(
+            f"SSIM failed for {reference.name} vs {candidate.name} "
+            f"(exit {result.returncode}):\\n{result.stderr[-5000:]}"
+        )
     return next((line.strip() for line in output.splitlines() if "SSIM" in line), "SSIM unavailable")
 
 
