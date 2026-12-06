@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Сравнение трёх режимов рабочего видеокомпрессора на исходнике из CRF25."""
+"""Сравнение режимов CRF 25 и 700 kbps на исходнике из CRF25."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def ssim(reference: Path, candidate: Path) -> str:
 
 def encode_crf25(output: Path) -> None:
     geo_audio_opts = [
-        "-vf", "scale='if(gte(iw,ih),854,-1)':'if(gte(iw,ih),-1,854)',scale=trunc(iw/2)*2:trunc(ih/2)*2",
+        "-vf", "scale=720:480:flags=lanczos,setsar=853/720",
         "-pix_fmt", "yuv420p", "-r", "30",
         "-c:a", "libvorbis", "-b:a", "96k", "-ac", "1", "-strict", "-2",
         "-deadline", "good", "-cpu-used", "2", "-y",
@@ -121,7 +121,7 @@ def main() -> None:
 
     all_candidates = {**BASELINES, **generated}
     report = {
-        "test": "same_source_three_module_modes_vs_existing_outputs",
+        "test": "same_source_two_modes_vs_existing_outputs",
         "source": probe(SOURCE),
         "handbrake_preset_settings": preset_summary,
         "baseline_outputs": {name: probe(path) for name, path in BASELINES.items()},
@@ -133,7 +133,7 @@ def main() -> None:
             "CRF25_test": "Exact cmd_crf branch from media_compressor_video.py",
             "700k_test": "Exact cmd_bit branch from media_compressor_video.py",
         },
-        "note": "The HandBrake JSON is recorded as preset metadata; the three new encodes reproduce the three FFmpeg modes in the working module. The production module is not imported or modified.",
+        "note": "New encodes use 720x480 with SAR 853:720 to match the supplied baseline files. The HandBrake JSON is recorded as preset metadata. The production module is not imported or modified.",
     }
     report_path = REPORTS / "crf25_source_three_modes_comparison.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
