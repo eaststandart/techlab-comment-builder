@@ -21,6 +21,7 @@ on:
           - eight-modes
           - eight-modes-vid
           - eight-modes-32s
+          - universal
   push:
     branches: [main]
     paths:
@@ -43,9 +44,11 @@ jobs:
           sudo apt-get install --yes ffmpeg
       - name: Run experiment
         env:
-          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes-32s]') && 'eight-modes-32s') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes-vid]') && 'eight-modes-vid') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes]') && 'eight-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[four-modes]') && 'four-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[crf25-two-pass]') && 'crf25-two-pass') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[handbrake-json]') && 'handbrake-json') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'crf25-source') || 'aq' }}
+          EXPERIMENT: ${{ inputs.experiment || (github.event_name == 'push' && contains(github.event.head_commit.message, '[universal-video-test]') && 'universal') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[universal-video-test]') && 'universal') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes-32s]') && 'eight-modes-32s') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes-vid]') && 'eight-modes-vid') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[eight-modes]') && 'eight-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[four-modes]') && 'four-modes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[crf25-two-pass]') && 'crf25-two-pass') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[handbrake-json]') && 'handbrake-json') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[audio-codec]') && 'audio-codec') || (github.event_name == 'push' && 'crf25-source') || 'aq' }}
         run: |
-          if [ "$EXPERIMENT" = "eight-modes-32s" ]; then
+          if [ "$EXPERIMENT" = "universal" ]; then
+            python3 _actions/test-compress-video/test_video_compression.py
+          elif [ "$EXPERIMENT" = "eight-modes-32s" ]; then
             python3 _actions/test-compress-video/test_eight_modes_32s.py
           elif [ "$EXPERIMENT" = "eight-modes-vid" ]; then
             python3 _actions/test-compress-video/test_eight_modes_vid.py
